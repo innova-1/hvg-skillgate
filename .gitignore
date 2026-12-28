@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.npz
+*.wav
+*.mp4
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+.venv/
+build/
+dist/
+*.egg-info/

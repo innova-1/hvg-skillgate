@@ -1,0 +1,494 @@
+\documentclass[11pt]{article}
+
+% Clean, breathable ICLR/NeurIPS-style single-column layout
+\usepackage[margin=1.02in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{setspace}
+\setstretch{1.14}
+
+\usepackage{amsmath,amssymb,amsfonts,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{titlesec}
+\usepackage[most]{tcolorbox}
+\usepackage[font=small,labelfont=bf]{caption}
+
+% Subtle academic palette
+\definecolor{accent}{HTML}{4A148C}
+\definecolor{slate}{HTML}{334155}
+\definecolor{softbg}{HTML}{F8FAFC}
+\definecolor{boxborder}{HTML}{CBD5E1}
+\definecolor{takeawaybg}{HTML}{F5F0FA}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=accent,
+  citecolor=accent,
+  urlcolor=accent
+}
+
+\titleformat{\section}{\large\bfseries\sffamily\color{accent}}{\thesection}{0.7em}{}[\vspace{2pt}\titlerule]
+\titleformat{\subsection}{\normalsize\bfseries\sffamily\color{slate}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{16pt}{7pt}
+\titlespacing*{\subsection}{0pt}{11pt}{4pt}
+
+\newtheorem{proposition}{Proposition}
+\setlist[itemize]{leftmargin=1.5em, itemsep=3pt, topsep=4pt}
+\setlist[enumerate]{leftmargin=1.5em, itemsep=3pt, topsep=4pt}
+
+\newtcolorbox{takeaway}[1]{
+  colback=takeawaybg,
+  colframe=accent!60!white,
+  boxrule=0.7pt,
+  arc=3pt,
+  left=8pt, right=8pt, top=6pt, bottom=6pt,
+  fonttitle=\bfseries\sffamily\small\color{accent},
+  title=#1
+}
+
+\begin{document}
+
+% Clean ICLR-style title block
+\begin{center}
+  {\LARGE\bfseries\sffamily When to Share and When to Specialize:\\[4pt]
+  Validation-Gated Residual Learning for Frozen Foundation Models}\\[12pt]
+  {\normalsize Department of Electronic Engineering, Tsinghua University}\\[4pt]
+  {\small\color{slate} Revised Manuscript v3.0 \quad$\cdot$\quad December 2026 \quad$\cdot$\quad
+  Code: \href{https://github.com/innova-1/hvg-skillgate}{\texttt{github.com/innova-1/hvg-skillgate}}}
+\end{center}
+\vspace{4pt}
+\noindent\rule{\linewidth}{0.8pt}
+
+\begin{abstract}
+\noindent
+Foundation models are increasingly deployed inside streaming binary decision loops---such as clinical multi-department triage, multi-step tool-use agent safety auditing, and full-duplex speech turn-taking---where the backbone must remain frozen for latency and capability preservation.
+Adapting only lightweight external decision heads online exposes a fundamental \textbf{share-versus-specialize dilemma}.
+A single capacity-matched \textbf{Global} learner shares supervision across regimes, but suffers boundary conflict when distinct domains require incompatible hyperplanes.
+Conversely, isolated \textbf{Flat Skills} avoid cross-regime interference, yet suffer severe negative transfer ($-1.41$ to $-3.29\,\text{pp}$ across four agent safety settings) whenever regimes share underlying semantics or unsupervised routing is imperfect.
+
+We ask \emph{when} online decision adaptation should share globally versus specialize locally, and introduce \textbf{\textsc{HVG-SkillGate}}, a lightweight ($4.6\text{--}16.4\,\text{KB}$ per skill, $43\text{--}129\,\mu\text{s}$ routing, \emph{zero extra replay feature storage}) validation-gated hierarchical residual framework.
+\textsc{HVG-SkillGate} anchors per-slot residuals ($w_k = w_{\text{glob}} + \Delta w_k$) to a live global continual head over a single-copy shared replay buffer, solves updates losslessly in Representer/Cholesky row-space ($11\text{--}72\,\text{ms}$ on CPU), and guards skill promotion with an empirical finite-sample risk gate on chronological shadow holdouts.
+Across \textbf{8 real benchmark configurations} spanning 4 frozen backbone families (\texttt{Llama-3.1}, \texttt{MedSigLIP+CLIP}, \texttt{Qwen2.5}, \texttt{Qwen3}), exploratory permutation tests show that flat specialization gains align with inter-regime angular conflict ($\rho=+0.79$, $p=.028$) and cluster purity ($\rho=+0.76$, $p=.037$), whereas hierarchical recovery over flat experts aligns strongly with shared semantic shift ($\rho=+0.81$, $p=.022$; $r=+0.78$, $p=.024$).
+A controlled $5\times 5$ synthetic sweep confirms $84\%$ phase-boundary sign agreement with an explanatory conditional ridge model and shows \textsc{HVG-SkillGate} cuts worst-case regret by \textbf{$60.5\%$} vs.\ Global ($2.52$ vs.\ $6.37\,\text{pp}$) and \textbf{$42.2\%$} vs.\ Flat Skills ($4.35\,\text{pp}$).
+In open-world 4-fold Leave-One-Department-Out medical onboarding, \textsc{HVG-SkillGate} boosts unseen Day-2 balanced accuracy by \textbf{$+17.61\,\text{pp}$} over a static probe (\textbf{$+7.40\,\text{pp}$} $[+5.64,+9.22]$ over Global) while improving all $12/12$ known-department cells relative to Global.
+We also provide strict no-refit/non-regression FPR audits, supervision-fair T3A baselines, a 173-replay live full-duplex deployment anchor, and candid empirical boundaries.
+\end{abstract}
+
+\noindent\rule{\linewidth}{0.4pt}
+
+% ============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Deploying billion-parameter foundation models in real-time control loops---triaging multi-modality medical scans \cite{yang2023medmnist}, auditing multi-step agent tool calls against prompt injection \cite{debenedetti2024agentdojo, zhang2024agentsafetybench}, or deciding every $160\,\text{ms}$ in full-duplex dialogue whether incoming speech is a true barge-in \cite{defossez2024moshi, wang2024freezeomni, sun2025salmonnduo}---rarely permits online backbone fine-tuning.
+Instead, systems freeze the foundation backbone and attach a lightweight external decision head that maps high-dimensional hidden states $x_t \in \mathbb{R}^d$ onto a shared binary action space $y_t \in \{0,1\}$ (\textsc{Stop/Block/Refer} vs.\ \textsc{Continue/Allow}) under strict false-positive budgets.
+
+Unlike multi-class continual learning where new classes occupy separate softmax outputs, streaming binary control forces heterogeneous regimes onto the \emph{same} binary boundary.
+Adapting external decision heads online therefore triggers a sharp \textbf{three-way dilemma}:
+
+\begin{itemize}
+  \item \textbf{Static probes fail under regime shift.} A frozen probe calibrated during warmup degrades badly when encountering an unseen clinical department ($63.1\%$ Day-2 balanced accuracy), an unseen software workspace ($67.6\%$), or cross-lingual dialogue-history drift.
+  \item \textbf{Single global heads suffer boundary conflict.} Even with matched replay memory (\textbf{Global}), a single linear hyperplane $w_{\text{glob}}$ cannot reconcile near-orthogonal or anti-correlated regimes (e.g., breast ultrasound vs.\ retinal fundus cosine $-0.202$; full-duplex AV vs.\ conversational history cosine $-0.190$).
+  \item \textbf{Isolated flat skill heads suffer negative transfer.} Anchoring each unsupervised cluster independently to the initial static probe (\textbf{Flat Skills}) succeeds on orthogonal medical modalities ($+3.25\,\text{pp}$ over Global), yet \emph{collapses below Global across all four agent safety configurations} ($-1.41$ to $-3.29\,\text{pp}$), where risk categories share strong safety semantics (cosine up to $+0.428$) and unsupervised routing is imperfect ($48\%\text{--}85\%$).
+\end{itemize}
+
+\begin{takeaway}{Central Scientific Question}
+Under what measurable structural conditions should an online external decision model \textbf{share globally} versus \textbf{specialize locally}, and how can one lightweight algorithm operate near the upper envelope across both zones without inflating replay feature storage or false-positive risk?
+\end{takeaway}
+
+To answer both questions, we propose \textbf{\textsc{HVG-SkillGate}}, a validation-gated hierarchical residual consolidation framework.
+Rather than training each unsupervised cluster in isolation from frozen $w_0$, \textsc{HVG-SkillGate} maintains a live capacity-matched global anchor $w_{\text{glob}}$ over a single-copy shared replay store, learns proximal per-slot residuals $\Delta w_k$ in Representer/Cholesky row-space, and promotes a skill snapshot $w_k^{\text{eff}} = w_{\text{glob}} + \gamma^* \Delta w_k$ \emph{only} if it beats live $w_{\text{glob}}$ on a chronological $65/35$ shadow holdout without violating an empirical false-positive guard.
+Unpromoted slots fall back seamlessly to live $w_{\text{glob}}$.
+
+\paragraph{Summary of Contributions.}
+\begin{enumerate}
+  \item \textbf{Explanatory Share-vs.-Specialize Model \& 8-Configuration Evidence (\S\ref{sec:theory}, \S\ref{sec:phase}):} Extending regularized multi-task learning \cite{evgeniou2004regularized} to a conditional ridge proxy under fixed impure routing (Proposition~\ref{prop:phase}), we identify three structural drivers: \emph{shared shift} $S$, \emph{angular conflict} $C_{\cos}$, and \emph{cluster purity} $p$. Across 8 real configurations (exploratory due to shared datasets/backbones), flat gains align with $C_{\cos}$ ($\rho=+0.79$) and $p$ ($\rho=+0.76$), while hierarchical recovery aligns with $S$ ($\rho=+0.81, r=+0.78$). On a controlled $5\times 5$ synthetic grid, the ridge model achieves $84\%$ boundary sign agreement and \textsc{HVG-SkillGate} cuts worst-case regret by $60.5\%$ vs.\ Global and $42.2\%$ vs.\ Flat Skills.
+  \item \textbf{Unified Cross-Domain \& Open-World Onboarding Evidence (\S\ref{sec:unified}):} Using one frozen hyperparameter set with zero test-label tuning across 4 benchmarks $\times$ 4 backbone families, \textsc{HVG-SkillGate} exhibits no aggregate Macro BA regression on any of the 6 pairs ($5/6$ statistically significant wins over Global, $4/6$ significant FPR reductions), rescues $+2.44\text{--}+3.91\,\text{pp}$ over Flat Skills on all four agent benchmarks, and lifts unseen-department Day-2 BA by $+17.61\,\text{pp}$ over Static ($+7.40\,\text{pp}$ over Global) in 4-fold medical LODO.
+  \item \textbf{Strict Risk-Control, Forgetting \& Fairness Audits (\S\ref{sec:audits}):} We explicitly audit exact-shadow no-refit deployment, strict FPR non-regression, post-promotion future FPR, all 12 individual known-department LODO cells ($12/12$ positive vs.\ Global, honestly reporting $1/12$ significant regression vs.\ Static), and supervision/routing-matched T3A baselines.
+  \item \textbf{Real-World Low-Latency Deployment Anchor (\S\ref{sec:duplex}):} Across 173 live full-duplex speech replays on \texttt{llama31-tpc2}, a $4\,\text{KB}$ frozen-hidden causal gate raises timely role-switching from $0\%$ to $82.3\%$ while cutting false interventions from $>94\%$ (VAD) to $<8\%$, motivating lightweight external decision heads in production.
+\end{enumerate}
+
+% ============================================================================
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Regularized Multi-Task Learning \& Concept-Drift Ensembles.}
+Decomposing task weights into a shared parameter plus task-specific residual ($w_k = w_{\text{glob}} + \Delta w_k$) originates in regularized multi-task learning \cite{evgeniou2004regularized}, while dynamically spawning and reweighting experts under non-stationarity was pioneered in concept-drift ensembles such as Dynamic Weighted Majority \cite{kolter2007dwm}.
+We adapt these ideas to \emph{high-dimensional frozen foundation representations} ($d \le 4096$) with \emph{unsupervised impure routing}, \emph{live-drifting global anchors}, \emph{zero extra replay feature storage}, and \emph{empirical chronological FPR gating}, while characterizing when sharing or specialization dominates.
+
+\paragraph{Frozen-Backbone Continual \& Test-Time Adaptation.}
+Freezing pretrained backbones prevents feature drift.
+Prototype and analytic learners---\textsc{T3A} \cite{iwasawa2021t3a}, \textsc{SimpleCIL} \cite{zhou2024simplecil}, \textsc{ACIL} \cite{zhuang2022acil}, \textsc{RanPAC} \cite{mcdonnell2023ranpac}, and \textsc{GACL} \cite{zhuang2024gacl}---excel in class-incremental multi-class recognition, while \textsc{RoTTA} \cite{yuan2023rotta} stabilizes non-stationary test-time adaptation.
+However, original T3A adapts without ground-truth labels via pseudo-label prototypes, and global analytic heads assume a single shared hyperplane without explicit online false-positive control.
+We evaluate both original unsupervised T3A and supervision/routing-matched T3A comparators under identical feedback streams.
+
+\paragraph{Risk Control, Agent Guardrails \& Full-Duplex Speech LLMs.}
+\textsc{Conformal Risk Control} \cite{angelopoulos2024conformal} gives distribution-free finite-sample bounds under exchangeability; we borrow its $+1$ order-statistic intuition strictly as an \emph{empirical} finite-sample shrinkage heuristic under non-stationary replay.
+In agent safety, \textsc{GuardAgent} \cite{xiang2025guardagent}, \textsc{Agent-SafetyBench} \cite{zhang2024agentsafetybench}, and \textsc{AgentDojo} \cite{debenedetti2024agentdojo} motivate online action auditing.
+In full-duplex speech, \textsc{Moshi} \cite{defossez2024moshi}, \textsc{Freeze-Omni} \cite{wang2024freezeomni}, and \textsc{SALMONN-duo} \cite{sun2025salmonnduo} demonstrate low-latency spoken dialogue with static turn-taking policies.
+
+% ============================================================================
+\section{Method: \textsc{HVG-SkillGate}}
+\label{sec:method}
+
+At each streaming step $t$, a frozen foundation model outputs a representation $x_t \in \mathbb{R}^d$ and an initial static-probe margin $z_0(x_t) \in \mathbb{R}$ (calibrated on warmup validation negatives to $\text{FPR} \le \alpha_{\text{target}}$).
+The system emits prediction $\hat{y}_t = \mathbb{I}[s_t > 0]$ strictly \emph{before} ground-truth binary feedback $y_t \in \{0,1\}$ is observed.
+
+\subsection{Unsupervised Prototype Routing \& Single-Copy Memory}
+Using warmup training statistics $(\mu_{\text{tr}}, \sigma_{\text{tr}})$ only, we normalize $\tilde{x}_t = \text{norm}((x_t - \mu_{\text{tr}})/\sigma_{\text{tr}})$ and form a contextual signature $u_t = \text{norm}(0.75\,\bar{h}_{t-1} + 0.25\,\tilde{x}_t)$ from a 3-step exponential moving average $\bar{h}_{t-1}$ ($\beta=0.5$).
+Given existing slot centroids $\{c_1,\dots,c_K\}$, we assign $k^* = \arg\max_k \langle u_t, c_k\rangle$.
+If $\langle u_t, c_{k^*}\rangle < \tau_{\cos}$ (default $0.25$) and $K < K_{\max}$, a new slot spawns at $c_{K+1} = u_t$; otherwise $c_{k^*} \leftarrow \text{norm}((1-\eta_c)c_{k^*} + \eta_c u_t)$ ($\eta_c = 0.05$).
+
+All feedback triples $(x_t, z_0(x_t), y_t)$ are appended \emph{once} to a single shared ring store $\mathcal{S}$ capped at $C_{\text{matched}} = K_{\max} C_{\text{slot}}$.
+Each skill slot $k$ stores only integer indices $\mathcal{I}_k$ ($|\mathcal{I}_k| \le C_{\text{slot}} = 400$), guaranteeing \textbf{zero extra replay feature storage} relative to a capacity-matched Global baseline (each slot adds only a $4.6\text{--}16.4\,\text{KB}$ weight vector, a centroid, and integer pointers).
+
+\subsection{Hierarchical Representer-Space Consolidation \& Empirical Risk Gate}
+Consolidation proceeds in two lightweight levels summarized in Algorithm~\ref{alg:hvg}:
+
+\begin{itemize}
+  \item \textbf{Level 1 (Live Global Anchor):} At global milestones on $\mathcal{S}$, we fit a class-balanced proximal residual $(b_{\text{glob}}, w_{\text{glob}})$ anchored to frozen $z_0(x)$, shadow-validated on the chronologically last $35\%$ of $\mathcal{S}$.
+  \item \textbf{Level 2 (Hierarchical Skill Residual):} When slot $k$ reaches a milestone ($N_k \ge N_{\min}=24$, with $\ge 6$ positives and $\ge 6$ negatives), we evaluate the \emph{current live global head} on slot $k$'s past records to form strictly causal anchor offsets $z_{\text{glob}}(x_i) = z_0(x_i) + b_{\text{glob}} + w_{\text{glob}}^\top x_i$, split $\mathcal{I}_k$ chronologically into earliest $65\%$ ($\mathcal{T}_k$) and latest $35\%$ ($\mathcal{V}_k$), and solve:
+  \begin{equation}
+    \min_{\Delta b_k, \Delta w_k} \sum_{i \in \mathcal{T}_k} \omega_i \ell_{\text{BCE}}\!\big(z_{\text{glob}}(x_i) + \Delta b_k + \Delta w_k^\top x_i,\, y_i\big)
+    + \frac{\lambda_w}{2}\|\Delta w_k\|_2^2 + \frac{\lambda_b}{2}\Delta b_k^2,
+    \label{eq:prox}
+  \end{equation}
+  with $\lambda_w=10, \lambda_b=0.5$ and class-balanced weights $\omega_i$.
+  By the Representer Theorem, $\Delta w_k \in \operatorname{row}(X_{\mathcal{T}_k})$. Factoring $X_{\mathcal{T}_k} X_{\mathcal{T}_k}^\top = L L^\top$ via Cholesky ($X = L Q$ with orthonormal $Q$) maps $\Delta w_k = Q^\top v$ into an $N$-dimensional subspace preserving $\|\Delta w_k\|_2^2 = \|v\|_2^2$ exactly (verified primal--dual error $2.73\times 10^{-12}$), enabling $11\text{--}72\,\text{ms}$ CPU L-BFGS-B solves even for $d=4096$.
+\end{itemize}
+
+\begin{algorithm}[t]
+\caption{\textsc{HVG-SkillGate} (Validation-Gated Hierarchical Residual Learning)}
+\label{alg:hvg}
+\begin{algorithmic}[1]
+\REQUIRE Frozen $(x_t, z_0(x_t))$, warmup $(\mu_{\text{tr}}, \sigma_{\text{tr}})$, target $\alpha_{\text{target}}$, guard $\alpha_{\text{guard}}$
+\STATE Initialize shared store $\mathcal{S}$, live global $(b_{\text{glob}}, w_{\text{glob}}) = (0, \mathbf{0})$, slots $\emptyset$
+\FOR{$t = 1, 2, \dots$}
+  \STATE Route contextual signature $u_t = \text{norm}(0.75\bar{h}_{t-1} + 0.25\tilde{x}_t)$ to slot $k^*$ (spawn if $\max_k \langle u_t, c_k\rangle < \tau_{\cos}$)
+  \STATE Compute score $s_t = z_0(x_t) + b_{k^*}^{\text{eff}} + (w_{k^*}^{\text{eff}})^\top x_t$ if slot $k^*$ holds a promoted snapshot, else fallback $z_0(x_t) + b_{\text{glob}} + w_{\text{glob}}^\top x_t$
+  \STATE Emit $\hat{y}_t = \mathbb{I}[s_t > 0]$; observe feedback $y_t$; append $(x_t, z_0(x_t), y_t)$ once to $\mathcal{S}$ and index $t$ to $\mathcal{I}_{k^*}$
+  \STATE \textbf{if} global milestone reached \textbf{then} update live $(b_{\text{glob}}, w_{\text{glob}})$ on $\mathcal{S}$ with $65/35$ shadow check
+  \IF{slot $k^*$ reaches milestone ($|\mathcal{I}_{k^*}| \ge 24$, $\ge 6$ positives and $\ge 6$ negatives)}
+    \STATE Fit $(\Delta b_{k^*}, \Delta w_{k^*})$ on earliest $65\%$ $\mathcal{T}_{k^*}$ via Eq.~(\ref{eq:prox})
+    \STATE Select $\gamma^* \in \{0.5, 1.0\}$ passing Eqs.~(\ref{eq:margin})--(\ref{eq:fprguard}) on latest $35\%$ $\mathcal{V}_{k^*}$
+    \IF{$\gamma^* > 0$}
+      \STATE Refit $(\Delta b_{k^*}, \Delta w_{k^*})$ on full $\mathcal{I}_{k^*}$ (default / strict-guard) or retain $\mathcal{T}_{k^*}$ fit (exact-shadow no-refit)
+      \STATE Calibrate $b_{k^*}^{\text{cal}}$ via Eq.~(\ref{eq:conformal}); snapshot $(b_{k^*}^{\text{eff}}, w_{k^*}^{\text{eff}}) = (b_{\text{glob}} + b_{k^*}^{\text{cal}},\, w_{\text{glob}} + \gamma^*\Delta w_{k^*})$
+    \ELSE
+      \STATE Clear snapshot of slot $k^*$ \COMMENT{Seamless fallback to live global head}
+    \ENDIF
+  \ENDIF
+\ENDFOR
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Empirical Finite-Sample Risk Gate \& Calibration.}
+On the chronological shadow holdout $\mathcal{V}_k$, we evaluate blends $\gamma \in \{0.0, 0.5, 1.0\}$ ($\gamma=0$ keeps live $w_{\text{glob}}$).
+A candidate $\gamma > 0$ is eligible for promotion only if both:
+\begin{align}
+  \operatorname{Obj}(\mathcal{V}_k; \gamma) &\ge \operatorname{Obj}(\mathcal{V}_k; 0) + 0.005, \label{eq:margin}\\
+  \operatorname{FPR}(\mathcal{V}_k; \gamma) &\le \tau_{\text{guard}}(\mathcal{V}_k), \label{eq:fprguard}
+\end{align}
+where $\operatorname{Obj} = \text{BA} - 0.5\max(0, \text{FPR} - \alpha_{\text{guard}})$.
+In our default configuration, $\tau_{\text{guard}} = \max(\text{FPR}(\mathcal{V}_k; 0), \alpha_{\text{target}})$, and promoted heads refit Eq.~(\ref{eq:prox}) on $\mathcal{I}_k$ with bounded empirical quantile calibration on past slot negatives:
+\begin{equation}
+  r = \min\!\Big(n_{\text{neg}},\, \big\lceil (1-\alpha_{\text{target}})(n_{\text{neg}}+1)\big\rceil\Big),
+  \qquad
+  b_k^{\text{cal}} = \frac{n_{\text{neg}}}{n_{\text{neg}} + 10}\,\big(-s_{(r)}\big).
+  \label{eq:conformal}
+\end{equation}
+Because Eq.~(\ref{eq:conformal}) clips $r \le n_{\text{neg}}$ (avoiding $+\infty$ thresholds when $n_{\text{neg}}$ is small), applies empirical-Bayes shrinkage $n_{\text{neg}}/(n_{\text{neg}}+10)$, and operates under non-stationary streaming, Eqs.~(\ref{eq:fprguard})--(\ref{eq:conformal}) form an \textbf{empirical risk-guarded heuristic} rather than a distribution-free conformal guarantee \cite{angelopoulos2024conformal}.
+In \S\ref{sec:audits}, we explicitly audit \emph{exact-shadow no-refit} deployment and \emph{strict non-regression} ($\tau_{\text{guard}} = \text{FPR}(\mathcal{V}_k; 0)$) to quantify both the validation--deployment gap and future-step FPR.
+
+% ============================================================================
+\section{An Explanatory Theoretical Model of Sharing and Specialization}
+\label{sec:theory}
+
+Why do isolated Flat Skills beat Global on medical imaging yet collapse across all four agent safety benchmarks, while \textsc{HVG-SkillGate} recovers across both?
+We analyze an \emph{explanatory} centered linear-Gaussian ridge proxy over frozen features with latent targets $y = f + \varepsilon$, $f_i = x_i^\top u_{r(i)}$, $\varepsilon \sim \mathcal{N}(0, \sigma_\varepsilon^2 I)$.
+Decompose each true regime residual $u_r = w_r^* - w_0$ into a \textbf{shared semantic shift} $\bar{u} = \frac{1}{R}\sum_r u_r$ ($S = \|\bar{u}\|_2$) and \textbf{regime-specific conflict} $\delta_r = u_r - \bar{u}$, summarized by pairwise angular conflict $C_{\cos} = 1 - \overline{\cos}(u_r, u_{r'})$.
+
+\begin{proposition}[Conditional Excess-Risk Decomposition under Fixed Impure Routing]
+\label{prop:phase}
+Let $X \in \mathbb{R}^{N\times d}$ be the realized stream design matrix and let slot $k \in \{1,\dots,K\}$ receive a fixed index set $J_k$ (row selector $P_k$) with joint regime--slot proportions $q_{rk} = |\{i \in J_k : r(i)=r\}|/N$.
+Define permutation-invariant unsupervised \emph{cluster purity} via majority-regime assignment,
+\begin{equation}
+  p = \sum_{k=1}^{K} \max_{r \in \{1,\dots,R\}} q_{rk},
+  \label{eq:purity}
+\end{equation}
+which handles arbitrary $K \neq R$ and reduces to $\sum_r q_{rr}$ in a canonical $K=R$ channel.
+Assuming an independent test draw $x_{\text{test}} \sim \mathcal{N}(0, \Sigma)$ with a shared conditional covariance $\Sigma$ across slots, define ridge operators $A_J = (X_J^\top X_J + \lambda_w |J| I)^{-1} X_J^\top P_J$, yielding linear maps $G = A_{\text{all}}$ (Global), $F_k = A_{J_k}$ (Flat), and $H_k = G + F_k(I - XG)$ (Hierarchical). Then for any $M_k \in \{G, F_k, H_k\}$, the exact conditional excess MSE is
+\begin{equation}
+  \mathcal{R}(M) = \sum_{r,k} q_{rk} \Big(\underbrace{\|\Sigma^{1/2}(M_k f - u_r)\|_2^2}_{\text{Bias}^2 \text{ (conflict + impurity)}}
+  + \underbrace{\sigma_\varepsilon^2 \|\Sigma^{1/2} M_k\|_F^2}_{\text{Variance}}\Big).
+  \label{eq:risk}
+\end{equation}
+\end{proposition}
+
+\paragraph{Scope \& Structural Predictions.}
+Proposition~\ref{prop:phase} is an \emph{explanatory analytical surrogate}, not a formal guarantee for the deployed classifier: the real system optimizes class-weighted BCE on binary labels with input-dependent dynamic routing (where per-slot covariances $\Sigma_k$ can differ from $\Sigma$) and shadow gating.
+Even so, Eq.~(\ref{eq:risk}) yields three clean, falsifiable predictions:
+\begin{enumerate}
+  \item \textbf{When Flat beats Global ($F - G$):} Global enjoys low variance ($N$ samples) but incurs irreducible conflict bias $C^2$. Flat pays $K\times$ higher local variance and impurity mixing $(1-p)$, so Flat wins \emph{only when angular conflict $C_{\cos}$ and cluster purity $p$ are both high}.
+  \item \textbf{When Hierarchical rescues Flat ($H - F$):} Because $H_k f = G f + F_k(f - X G f)$, the global anchor absorbs the shared shift $\bar{u}$ \emph{before} local regularization acts. Hierarchical recovery over Flat therefore grows with \emph{shared semantic shift $S = \|\bar{u}\|_2$} and increases when routing is impure.
+  \item \textbf{Extreme Orthogonal Corner:} When $S \to 0$, $C_{\cos} \to 1$, and $p \to 1$, $G f \approx 0$ adds slight estimation noise to $H_k$, allowing Flat to edge out Hierarchical by a small margin (exactly mirroring Medical 4-Dept), whereas shadow gating cuts worst-case regret dramatically across the full plane.
+\end{enumerate}
+
+% ============================================================================
+\section{Experiments}
+\label{sec:exp}
+
+\subsection{Experimental Protocol \& Statistical Units}
+We evaluate all methods across \textbf{8 real benchmark configurations} spanning 4 frozen backbone families (\texttt{Llama-3.1}, \texttt{MedSigLIP+CLIP}, \texttt{Qwen2.5}, \texttt{Qwen3}; full dataset breakdown and code traceability appear in Appendix~\ref{app:datasets}).
+To avoid conflating repeated stream exposures with independent samples, we distinguish unique held-out examples from streaming exposures across 5 stream permutations $\times$ 2 visits.
+Strict causality is verified via $40\text{--}240$ future-label suffix-shuffle assertions per benchmark ($0$ failures).
+All online methods receive the \emph{exact same binary feedback $y_t$ after emitting $\hat{y}_t$}.
+Every hyperparameter ($\lambda_w=10, \lambda_b=0.5, N_{\min}=24, \text{MIN\_CLASS}=6, \tau_{\cos}=0.25$, $65/35$ split) was fixed once on early audio development and transferred unchanged across all domains and backbones ($0$ test-label tuning).
+Paired $95\%$ bootstrap confidence intervals use $5{,}000\text{--}6{,}000$ resamples respecting source/task clustering.
+
+\subsection{Empirical Geometry \& Controlled $5\times 5$ Phase Transition}
+\label{sec:phase}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_phase_transition_2d.png}
+  \caption{\textbf{When to Share and When to Specialize.}
+  \textbf{(a)} All 8 real configurations plotted in $(C_{\cos}, p)$ space, colored by Flat$-$Global BA (pp); exploratory exact 40,320-permutation tests yield $\rho(C_{\cos})=+0.79\,(p=.028)$ and $\rho(p)=+0.76\,(p=.037)$.
+  \textbf{(b)} Shared semantic shift $S$ strongly aligns with hierarchical recovery H$-$F ($\rho=+0.81, p=.022$; $r=+0.78, p=.024$).
+  \textbf{(c--d)} Controlled $5\times 5$ ($\theta \times p$) synthetic streaming grid: Proposition~\ref{prop:phase}'s closed-form ridge 0-boundary (black contour) agrees with empirical streaming signs in $21/25 = 84\%$ of cells, while \textsc{HVG-SkillGate} achieves the highest mean BA ($67.99\%$) and cuts worst-case regret to $2.52\,\text{pp}$ vs.\ $6.37\,\text{pp}$ (Global) and $4.35\,\text{pp}$ (Flat).}
+  \label{fig:phase}
+\end{figure}
+
+\paragraph{8 Real Configurations.}
+Post-hoc oracle regime residuals $u_r = w_r^* - w_0$ ($\lambda_w=10$, $\|\nabla\|_\infty < 10^{-6}$, never seen by any online gate) place all 8 real configurations cleanly onto the theoretical phase plane (Figure~\ref{fig:phase}a--b; full coordinates in Appendix Table~\ref{tab:phase_app}):
+\begin{itemize}
+  \item \textbf{Specialize Zone (High Conflict \& High Purity):} Medical 4-Dept ($p=99.4\%$, ultrasound--fundus cosine $-0.202$) and Audio ($p=91.0\%$, \texttt{av\_early} cosines $-0.15$ to $-0.19$ with all other scenes) reward specialization; Flat Skills beat Global by $+3.25$ and $+0.35\,\text{pp}$.
+  \item \textbf{Share Zone (Strong Shared Semantics / Impure Routing):} All four Agent safety configurations exhibit strong positive cross-regime alignment (Agent-SafetyBench property-loss vs.\ data-leak cosine $+0.428$, vs.\ physical-harm $+0.394$) and high shared shift (AgentDojo Qwen2.5 $S=0.0767$, lowest $C_{\cos}=0.812$). Flat Skills lose $-1.41$ to $-3.29\,\text{pp}$, while \textsc{HVG-SkillGate} rescues $+2.44$ to $+3.91\,\text{pp}$.
+  \item \textbf{Exploratory Association Strength:} Across all $8!=40{,}320$ permutations, Flat$-$Global aligns with $C_{\cos}$ ($\rho=+0.7857, p=.0279$) and purity $p$ ($\rho=+0.7619, p=.0368$), while Hierarchical$-$Flat aligns strongly with shared shift $S$ ($\rho=+0.8095, p=.0218$; $r=+0.7795, p=.0239$) and negatively with $p$ ($\rho=-0.8095$). Because medical and agent benchmarks share underlying datasets across folds/backbones, these $p$-values represent exploratory cross-configuration evidence.
+\end{itemize}
+
+\paragraph{Controlled $5\times 5$ Synthetic Verification.}
+To isolate causality from dataset differences, we evaluate a 4-regime Gaussian stream ($d=64$, $640$ exposures $\times$ 5 seeds, $125/125$ causality checks) sweeping conflict angle $\theta \in \{0^\circ,30^\circ,60^\circ,90^\circ,120^\circ\}$ and router purity $p \in \{0.25,0.50,0.75,0.90,1.00\}$ (Figure~\ref{fig:phase}c--d).
+Proposition~\ref{prop:phase}'s exact ridge risk difference $\mathcal{R}(G) - \mathcal{R}(F)$ matches empirical streaming BA$(F) - \text{BA}(G)$ in \textbf{$21/25 = 84\%$} of cells.
+In the Share Zone ($\theta \le 30^\circ$ or $p \le 0.50$), Flat Skills drop $-2.15\,\text{pp}$ on average (up to $-4.35\,\text{pp}$), whereas \textsc{HVG-SkillGate} averages $+0.61\,\text{pp}$ (winning $12/16$ cells).
+Across all 25 cells, \textsc{HVG-SkillGate} attains the \textbf{highest mean Macro BA} ($67.99\%$ vs.\ $66.75\%$ Global / $66.54\%$ Flat), \textbf{lowest mean FPR} ($23.89\%$ vs.\ $24.25\%$ / $31.10\%$), and \textbf{lowest worst-case regret} ($2.52\,\text{pp}$, cutting regret by $60.5\%$ vs.\ Global's $6.37\,\text{pp}$ and $42.2\%$ vs.\ Flat's $4.35\,\text{pp}$).
+Honest boundary: in 4 extreme chaotic cells ($\theta \ge 90^\circ, p \le 0.50$), \textsc{HVG-SkillGate} trails Global slightly ($-0.02$ to $-0.45\,\text{pp}$).
+
+\subsection{Unified Multi-Domain \& Open-World Onboarding Results}
+\label{sec:unified}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Unified evaluation across 4 real benchmarks and 4 frozen backbone families} (zero test-label tuning, $0$ extra replay feature bytes). Cells report Macro BA / FPR (\%). Bold $\Delta$ entries denote paired $95\%$ bootstrap CIs strictly excluding $0$.}
+\label{tab:unified}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrrrr}
+\toprule
+Benchmark & Backbone & Purity & Static & Global & Flat Skills & \textbf{HVG-SkillGate} & $\Delta$ BA vs Global & $\Delta$ FPR vs Global \\
+\midrule
+Audio Full-Duplex & \texttt{Llama3.1-TPC2} & 91.0\% & 80.0 / 8.1 & 81.2 / 10.9 & 81.6 / 9.5 & \textbf{82.0 / 9.8} & \textbf{+0.80 [+0.21,+1.54]} & \textbf{$-$1.05 [$-$2.26,$-$0.12]} \\
+Medical 4-Dept & \texttt{MedSigLIP+CLIP} & 99.4\% & 77.4 / 16.4 & 78.0 / 14.3 & 81.3 / 12.6 & \textbf{80.7 / 12.9} & \textbf{+2.62 [+1.61,+3.73]} & \textbf{$-$1.42 [$-$2.45,$-$0.42]} \\
+Agent-SafetyBench & \texttt{Qwen2.5-7B} & 48.4\% & 66.9 / 18.2 & 70.8 / 16.0 & 69.1 / 18.9 & \textbf{71.5 / 16.5} & \textbf{+0.67 [+0.10,+1.25]} & +0.53 [$-$0.18,+1.25] \\
+Agent-SafetyBench & \texttt{Qwen3-8B} & 53.9\% & 66.2 / 16.4 & 72.2 / 14.1 & 70.8 / 16.3 & \textbf{73.3 / 14.5} & \textbf{+1.11 [+0.49,+1.75]} & +0.39 [$-$0.39,+1.18] \\
+AgentDojo (4-App) & \texttt{Qwen2.5-7B} & 84.9\% & 71.4 / 26.4 & 79.7 / 17.3 & 76.4 / 19.8 & \textbf{80.3 / 16.6} & \textbf{+0.63 [+0.06,+1.36]} & \textbf{$-$0.69 [$-$1.36,$-$0.05]} \\
+AgentDojo (4-App) & \texttt{Llama-3.1-8B} & 78.6\% & 71.0 / 19.1 & 75.7 / 17.6 & 73.5 / 17.7 & \textbf{75.9 / 16.7} & +0.24 [$-$0.65,+0.97] & \textbf{$-$0.84 [$-$1.50,$-$0.21]} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Unified 6-Configuration Results.}
+Table~\ref{tab:unified} confirms zero aggregate Macro BA regression relative to Global across all 6 benchmark--backbone pairs: \textsc{HVG-SkillGate} achieves statistically significant Macro BA wins in \textbf{$5/6$} settings and statistically significant FPR reductions in \textbf{$4/6$} settings, while eliminating Flat Skills' negative transfer across all four agent configurations.
+Upgrading Agent-SafetyBench from \texttt{Qwen2.5-7B} ($48.4\%$ purity) to \texttt{Qwen3-8B} ($53.9\%$ purity) raises Macro BA to $73.31\%$ ($+1.11\,\text{pp}$ vs.\ Global) and brings FPR to $14.47\%$ (below the $15\%$ target).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.96\textwidth]{figures/fig3_unseen_loro_coldstart.png}
+  \caption{\textbf{Open-World Unseen-Regime Onboarding.}
+  \textbf{Left (Medical 4-Fold LODO, 27,120 exposures):} \textsc{HVG-SkillGate} lifts $100\%$ unseen-department Day-2 BA by $+17.61\,\text{pp}$ vs.\ Static and $+7.40\,\text{pp}$ $[+5.64,+9.22]$ vs.\ Global while cutting unseen FPR from $55.7\%$ to $17.3\%$.
+  \textbf{Right (AgentDojo 4-Fold LOWO, 13,100 exposures):} \textsc{HVG-SkillGate} recovers $+3.08\,\text{pp}$ All-4 BA and $+2.34\,\text{pp}$ Unseen Day-2 BA over Flat Skills while cutting unseen FPR by $-1.41\,\text{pp}$ vs.\ Global.}
+  \label{fig:loro}
+\end{figure}
+
+\paragraph{Open-World Cold-Start Onboarding (LODO / LOWO).}
+In 4-fold Leave-One-Department-Out medical streaming ($27{,}120$ exposures, $0$ unseen images in warmup train/val/scaler), \textsc{HVG-SkillGate} autonomously spawns a dedicated unseen slot in $19/20$ runs ($98.6\%$ purity; $1/20$ Derma--Retina collision), lifting unseen Day-2 BA from $63.08\%$ (Static) and $73.29\%$ (Global) to \textbf{$80.69\%$} ($+17.61\,\text{pp}$ $[+14.97,+20.24]$ vs.\ Static; $+7.40\,\text{pp}$ $[+5.64,+9.22]$ vs.\ Global, including $+21.81\,\text{pp}$ on unseen Breast) and matching oracle All-4 BA within $0.08\,\text{pp}$ ($80.23\%$ vs.\ $80.31\%$, Figure~\ref{fig:loro}).
+
+In 4-fold Leave-One-Workspace-Out AgentDojo ($13{,}100$ exposures, shared hijacking semantics), Flat Skills fall behind Global on both All-4 Macro BA ($76.77\%$ vs.\ $79.31\%$, $-2.54\,\text{pp}$) and Unseen Day-2 BA ($78.38\%$ vs.\ $79.63\%$, $-1.24\,\text{pp}$).
+\textsc{HVG-SkillGate} recovers $+3.08\,\text{pp}$ over Flat Skills on All-4 BA ($79.85\%$, $+0.54\,\text{pp}$ vs.\ Global) and $+2.34\,\text{pp}$ on Unseen Day-2 BA ($80.73\%$, $+13.13\,\text{pp}$ vs.\ Static, $+1.10\,\text{pp}$ vs.\ Global), while significantly cutting unseen FPR by $-1.41\,\text{pp}$ $[-2.72,-0.18]$ vs.\ Global (unseen BA CIs vs.\ Global cross $0$ under 58-task clustering).
+
+\subsection{Strict Risk-Control, Per-Department Forgetting \& Fair Baselines}
+\label{sec:audits}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/fig_strict_fpr_and_forgetting.png}
+  \caption{\textbf{Strict Risk-Control \& Individual-Department Retention Audits.}
+  \textbf{(a)} Comparing default \textsc{HVG-SkillGate} (\texttt{V0}) against strict FPR non-regression (\texttt{V2}) and exact-shadow no-refit + strict non-regression (\texttt{V3}) across all 6 pairs ($36{,}385$ exposures, $240$ causality checks).
+  \textbf{(b)} Complete 12-cell Medical LODO known-department audit: \textsc{HVG-SkillGate} improves \textbf{12/12} cells over Global ($7/12$ significant), while $1/12$ cells (Retina holdout $\to$ Breast) still trails Static by $-3.28\,\text{pp}$.}
+  \label{fig:audit}
+\end{figure}
+
+\paragraph{Closing the Validation--Deployment Gap.}
+We audit two stricter risk-control variants across all 6 benchmark--backbone pairs (Figure~\ref{fig:audit}a; full table in Appendix Table~\ref{tab:s29_app}):
+\begin{itemize}
+  \item \textbf{Strict Non-Regression Guard (\texttt{V2}, $\text{FPR}_{\text{skill}} \le \text{FPR}_{\text{glob}}$):} Closes the loophole where a $14\%$ FPR skill could replace a $5\%$ global head under a $15\%$ target cap. It preserves significant Macro BA gains on $4/6$ pairs while cutting Medical FPR to $11.50\%$ ($-2.82\,\text{pp}$ $[-3.74,-1.95]$ vs.\ Global) and shrinking Agent-SafetyBench FPR deltas to $+0.07\text{--}+0.14\,\text{pp}$.
+  \item \textbf{Exact-Shadow No-Refit + Strict Guard (\texttt{V3}):} Deploys the \emph{exact} head validated on $\mathcal{V}_k$ without refitting on full $\mathcal{I}_k$, revealing a transparent sample-efficiency trade-off. It slashes post-promotion future-step FPR to \textbf{$8.36\%$} on Medical ($-7.88\,\text{pp}$ $[-10.18,-5.69]$ vs.\ Global on identical future negative arrivals) and $13.79\%$ on AgentDojo Qwen2.5 ($-2.54\,\text{pp}$ $[-5.22,-0.13]$), retaining significant BA wins on Audio ($+0.79$) and Medical ($+1.95$), while discarding $35\%$ of slot samples reduces low-purity Agent-SafetyBench BA gains to $+0.06\text{--}+0.50\,\text{pp}$ (CIs cross $0$) and leaves post-FPR at $+0.94\text{--}+1.53\,\text{pp}$ (non-significant).
+\end{itemize}
+
+\paragraph{12-Cell Per-Department Forgetting Audit.}
+Auditing all $4\times 3 = 12$ individual known-department cells in Medical LODO (Figure~\ref{fig:audit}b) shows \textsc{HVG-SkillGate} outperforms Global on \textbf{12/12 cells} ($7/12$ significant; $+0.18$ to $+9.36\,\text{pp}$).
+Against frozen Static, $9/12$ cells improve ($4$ significant, up to $+16.09\,\text{pp}$), while \textbf{1/12} (Retina holdout $\to$ Breast) retains a $-3.28\,\text{pp}$ $[-5.65,-0.80]$ gap (where Global dropped $-6.19\,\text{pp}$ and \textsc{HVG-SkillGate} recovered $+2.91\,\text{pp}$ $[+0.84,+5.34]$).
+Thus \textsc{HVG-SkillGate} consistently mitigates continual-learning forgetting without justifying an absolute ``zero-forgetting'' claim against Static.
+
+\paragraph{Supervision-Fair Literature Baselines \& Hyperparameter Stability.}
+Table~\ref{tab:baselines} separates original unsupervised T3A \cite{iwasawa2021t3a} from supervision-matched \texttt{SupT3A-Global} and routing+supervision-matched \texttt{SupT3A-PerSlot}.
+Adding identical routing and ground-truth labels lifts T3A sharply on Audio ($67.2\%\to 76.4\%$) and Medical ($60.6\%\to 79.6\%$), yet \textsc{HVG-SkillGate} still outperforms \texttt{SupT3A-PerSlot} across all three domains ($+5.62\,\text{pp}$ $[+3.38,+7.66]$ Audio; $+8.38\,\text{pp}$ $[+6.67,+10.12]$ Agent-7B; $+1.08\,\text{pp}$ BA and $-2.92\,\text{pp}$ $[-4.32,-1.50]$ lower FPR on Medical), beats proximal online SGD by $+14.5\text{--}+17.6\,\text{pp}$, and matches $2{,}048$-dim nonlinear \textsc{RanPAC-Skill} \cite{mcdonnell2023ranpac} without random-projection overhead.
+Across 6 one-at-a-time hyperparameter perturbations ($\lambda_w \in \{3,30\}$, $\tau_{\cos} \in \{0.15,0.35\}$, $N_{\min} \in \{16,36\}$), \textbf{$17/18$} domain--variant pairs beat both Static and Global (Medical spread $0.63\,\text{pp}$; $\lambda_w=3$ scores even higher than default $10$, confirming no hyperparameter cherry-picking).
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Supervision-fair baseline comparison} (Macro BA / FPR \%). All methods except \texttt{UnsupT3A} receive identical ground-truth online feedback.}
+\label{tab:baselines}
+\small
+\begin{tabular}{lccc}
+\toprule
+Method & Audio Full-Duplex & Medical 4-Dept & Agent-Safety (7B) \\
+\midrule
+Static Probe & 80.03 / 8.12 & 77.42 / 16.45 & 66.94 / 18.18 \\
+Global Continual (Matched Cap) & 81.21 / 10.89 & 78.04 / 14.32 & 70.83 / 16.01 \\
+Proximal Online SGD & 64.52 / 23.69 & 63.08 / 25.58 & 56.99 / 43.03 \\
+\texttt{UnsupT3A} (original pseudo-labels) & 67.17 / 27.74 & 60.60 / 31.11 & 61.74 / 22.82 \\
+\texttt{SupT3A-Global} (supervised) & 65.02 / 13.31 & 61.90 / 20.03 & 63.42 / 18.29 \\
+\texttt{SupT3A-PerSlot} (routed + supervised) & 76.39 / 7.29 & 79.59 / 15.82 & 63.12 / 16.76 \\
+\textsc{RanPAC-Skill} ($2{,}048$-dim RFF) & 81.73 / 9.68 & \textbf{81.14} / 12.53 & 71.32 / 16.97 \\
+\textbf{\textsc{HVG-SkillGate} (Ours)} & \textbf{82.01} / 9.84 & 80.66 / \textbf{12.89} & \textbf{71.50} / 16.54 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Deployment Anchor: Live Full-Duplex Speech Control}
+\label{sec:duplex}
+To ground \emph{why} lightweight frozen-hidden linear gates are practical in real-time foundation systems---distinct from our online adaptation gains above---we benchmark 13 static turn-taking policies across all 173 live \textsc{AV-DuplexBench} replays on \texttt{llama31-tpc2} BF16 ($62$ active true interruptions, $39$ backchannels, $38$ background speech; $2{,}249/2{,}249$ branch checks; full table in Appendix Table~\ref{tab:duplex_app}).
+A single $4\,\text{KB}$ frozen-hidden causal gate (\texttt{joint}/\texttt{shared}) lifts timely ($\le 2\,\text{s}$) role-switching from $0\%$ (\texttt{natural}) to \textbf{$82.3\%\text{--}85.5\%$} ($+82.3\,\text{pp}$ $[+72.6,+90.3]$) while cutting backchannel/background false interventions from $100\%/94.7\%$ (\texttt{vad}) to \textbf{$5.1\%/2.6\%$}.
+Under condition-blind grading of all 176 unique second-turn responses, \texttt{joint} raises Strict Timely Specific answers from $17.7\%$ to $35.5\%$ under single-grader evaluation and retains a significant $+9.68\,\text{pp}$ $[+1.61,+19.35]$ gain over \texttt{natural} ($14.5\%$ vs.\ $4.8\%$) under a 3-LLM majority audit (\texttt{Qwen2.5-7B}, \texttt{Llama-3.1-8B}, \texttt{Qwen3-8B}; Fleiss $\kappa=0.33$), though gains over \texttt{vad} cross zero under the stricter 3-judge majority.
+This $4\,\text{KB}$ static head serves as the exact $z_0(x_t)$ base whose cross-lingual and history drift motivates online \textsc{HVG-SkillGate} adaptation in \S\ref{sec:unified}.
+
+% ============================================================================
+\section{Honest Limitations \& Boundaries}
+\label{sec:limits}
+\begin{enumerate}
+  \item \textbf{Empirical, not distribution-free, FPR control:} Even exact-shadow no-refit strict non-regression (\texttt{V3}) does not guarantee future-step FPR non-regression under low routing purity (Agent-SafetyBench post-FPR $+0.94\text{--}+1.53\,\text{pp}$, CIs cross $0$) and trades $-0.3\text{--}-0.7\,\text{pp}$ Macro BA for withholding $35\%$ of slot data from refitting.
+  \item \textbf{Chaotic regime boundary:} In the $5\times 5$ synthetic grid, combining severe conflict ($\theta \ge 90^\circ$) with near-random routing ($p \le 0.50$) incurs $-0.02\text{--}-0.45\,\text{pp}$ regret relative to Global.
+  \item \textbf{Residual forgetting vs.\ Static:} In Medical LODO, $1/12$ known-department cells (Breast under Retina holdout) still trails Static by $-3.28\,\text{pp}$ despite recovering half of Global's forgetting.
+  \item \textbf{Visual 1-FPS onset timing:} On 198 \textsc{AV-DuplexBench} visual clips, upgrading OpenCV motion ($0.660$ CV AUC) and CLIP-B/32 ($0.699$) to frozen \texttt{Qwen2.5-VL-3B} lifts 5-fold clip AUC to $0.778$ ($71.8\%$ BA), yet $45\%\text{--}58\%$ premature triggers cap strict $[t_{\text{event}}, t_{\text{event}}+2\,\text{s}]$ timely BA below $50\%$, showing visual onset localization requires temporal-boundary training.
+  \item \textbf{Exploratory correlations \& human audit:} The 8 real configurations share datasets/backbones (so permutation $p$-values are exploratory), and a 50-sample dual-human audit of full-duplex answers remains future work.
+\end{enumerate}
+
+% ============================================================================
+\section{Conclusion}
+We studied \emph{when to share globally versus specialize locally} when adapting frozen foundation models online from streaming binary feedback.
+Through an explanatory conditional ridge model, 8 real benchmark configurations across 4 backbone families, and a controlled $5\times 5$ phase-transition sweep, we showed that inter-regime angular conflict and cluster purity align with flat specialization gains, whereas shared semantic shift aligns with hierarchical recovery over flat negative transfer.
+\textsc{HVG-SkillGate} operates near the upper envelope across both regimes with zero extra replay feature storage, achieving $+17.61\,\text{pp}$ ($+7.40\,\text{pp}$ vs.\ Global) unseen-department onboarding and cutting worst-case regret by $42.2\%\text{--}60.5\%$ under transparent, empirically audited risk boundaries.
+Code and reproducible scripts are available at \href{https://github.com/innova-1/hvg-skillgate}{\texttt{https://github.com/innova-1/hvg-skillgate}}.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+% ============================================================================
+\clearpage
+\appendix
+\section{Dataset Construction, Statistical Units \& Code Traceability}
+\label{app:datasets}
+
+Table~\ref{tab:datasets_app} lists the exact unique held-out sizes, streaming exposures (across 5 permutations), bootstrap clustering units, and corresponding reproducible scripts in our public repository (\texttt{experiments/}).
+
+\begin{table}[h]
+\centering
+\caption{Benchmark construction, statistical units, and repository script mapping.}
+\label{tab:datasets_app}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrll}
+\toprule
+Benchmark & Frozen Backbone & Regimes & Unique & Exp. & Cluster Unit & Script \\
+\midrule
+Audio Full-Duplex & \texttt{Llama3.1-TPC2} & 4 & 1,951 & 9,755 & 203 audio sources & \texttt{s20b\_clipped\_conformal\_hier.py} \\
+Medical 4-Dept & \texttt{MedSigLIP+CLIP} & 4 & 1,356 & 6,780 & Stratified images & \texttt{s20b\_clipped\_conformal\_hier.py} \\
+Medical LODO (4-fold) & \texttt{MedSigLIP+CLIP} & 3+1 & 1,356 & 27,120 & Stratified images & \texttt{s23\_unseen\_regime\_loro.py} \\
+Agent-SafetyBench & \texttt{Qwen2.5-7B / Q3-8B} & 7 & 1,330 & 6,650 & Stratified \& instr. & \texttt{s20b / s28\_qwen3\_8b...py} \\
+AgentDojo (4-App) & \texttt{Qwen2.5-7B / L3.1-8B} & 4 & 655 & 3,275 & Stratified \& 58 tasks & \texttt{s21b / s27\_llama31\_8b...py} \\
+AgentDojo LOWO & \texttt{Qwen2.5-7B} & 3+1 & 655 & 13,100 & Stratified \& 58 tasks & \texttt{s26\_agentdojo\_unseen...py} \\
+MMLU Text & \texttt{Qwen2.5-1.5B} & 4 & 320 & 1,600 & Stratified questions & \texttt{s30\_phase\_transition\_theory.py} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Full 8-Configuration Geometry, Strict FPR Audit \& Live Duplex Tables}
+
+\begin{table}[h]
+\centering
+\caption{Post-hoc geometry coordinates ($S$, $C_{\cos}$, purity $p$) and streaming Macro BA gaps (pp) across all 8 configurations.}
+\label{tab:phase_app}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Configuration & $S$ & $C_{\cos}$ & Purity $p$ & Global & Flat$-$Global & Hier$-$Flat & Hier$-$Global & Promo Rate \\
+\midrule
+Audio Full-Duplex & .054 & 1.006 & .910 & 81.21 & +0.35 & +0.45 & +0.80 & .41 \\
+Medical 4-Dept & .049 & .932 & .994 & 78.04 & +3.25 & $-$0.62 & +2.62 & .61 \\
+Medical LODO Unseen & .052 & .939 & .986 & 71.18 & +7.74 & $-$1.39 & +6.35 & .59 \\
+Agent-Safety (Qwen2.5-7B) & .057 & .861 & .484 & 70.83 & $-$1.78 & +2.45 & +0.67 & .43 \\
+Agent-Safety (Qwen3-8B) & .063 & .854 & .539 & 72.20 & $-$1.41 & +2.52 & +1.11 & .43 \\
+AgentDojo (Qwen2.5-7B) & .077 & .812 & .849 & 79.67 & $-$3.29 & +3.91 & +0.63 & .38 \\
+AgentDojo (Llama-3.1-8B) & .073 & .847 & .786 & 75.66 & $-$2.20 & +2.44 & +0.24 & .34 \\
+MMLU Text (Qwen2.5-1.5B) & .062 & 1.035 & .934 & 61.79 & +1.22 & $-$0.44 & +0.78 & .34 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Strict FPR \& exact-shadow no-refit audit across all 6 pairs (Macro BA / FPR \% and \texttt{V3} post-promotion future FPR $\Delta$ vs.\ Global on identical negative arrivals).}
+\label{tab:s29_app}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrr}
+\toprule
+Benchmark & Global & \texttt{V0} (Default) & \texttt{V2} (Strict Guard) & \texttt{V3} (No-Refit + Strict) & \texttt{V3} Post-FPR $\Delta$ [95\% CI] \\
+\midrule
+Audio Full-Duplex & 81.2 / 10.9 & 82.0 / 9.8 & 82.0 / 9.8 & 82.0 / 10.2 & $-$1.39 [$-$3.76, +0.74] \\
+Medical 4-Dept & 78.0 / 14.3 & 80.7 / 12.9 & 80.2 / 11.5 & 80.0 / 11.3 & \textbf{$-$7.88 [$-$10.18, $-$5.69]} \\
+Agent-Safety (Qwen2.5-7B) & 70.8 / 16.0 & 71.5 / 16.5 & 71.3 / 16.1 & 70.9 / 16.4 & +1.53 [$-$0.97, +4.11] \\
+Agent-Safety (Qwen3-8B) & 72.2 / 14.1 & 73.3 / 14.5 & 73.1 / 14.2 & 72.7 / 14.4 & +0.94 [$-$1.32, +3.31] \\
+AgentDojo (Qwen2.5-7B) & 79.7 / 17.3 & 80.3 / 16.6 & 80.3 / 16.7 & 80.2 / 16.6 & \textbf{$-$2.54 [$-$5.22, $-$0.13]} \\
+AgentDojo (Llama-3.1-8B) & 75.7 / 17.6 & 75.9 / 16.8 & 75.8 / 16.8 & 75.2 / 17.3 & $-$1.08 [$-$3.49, +1.11] \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Live 173/173 full-duplex static-gate control and blind second-turn answer quality on 62 active true interruptions and 77 negatives.}
+\label{tab:duplex_app}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrr}
+\toprule
+Static Control Arm & Switch $\le 2$s & Single-Grader S & 3-Judge Majority S & Backchannel FP (/39) & Background FP (/38) \\
+\midrule
+\texttt{natural} (no gate) & 0.0\% & 17.7\% & 4.8\% & 0.0\% & 0.0\% \\
+\texttt{acoustic} & 11.3\% & 19.4\% & 6.5\% & 0.0\% & 7.9\% \\
+\texttt{vad} & 43.5\% & 21.0\% & 8.1\% & 100.0\% & 94.7\% \\
+\texttt{delay16} & 71.0\% & 37.1\% & 12.9\% & 71.8\% & 44.7\% \\
+\textbf{\texttt{joint} (4\,KB gate)} & \textbf{82.3\%} & \textbf{35.5\%} & \textbf{14.5\%} & \textbf{5.1\%} & \textbf{2.6\%} \\
+\textbf{\texttt{shared} (4\,KB gate)} & \textbf{85.5\%} & \textbf{38.7\%} & \textbf{12.9\%} & \textbf{7.7\%} & \textbf{5.3\%} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\end{document}

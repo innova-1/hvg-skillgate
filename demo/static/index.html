@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>全双工快速因果门控 & 分层自演化技能库交互台 | HVG-SkillGate Demo</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --panel: #131b31;
+    --panel2: #192340;
+    --border: #27355c;
+    --text: #e8eefc;
+    --muted: #93a4cc;
+    --red: #ff4d6d;
+    --green: #2ee6a6;
+    --blue: #4ea8ff;
+    --amber: #ffb703;
+    --purple: #b388ff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+    background: radial-gradient(circle at 15% 10%, #152142 0%, var(--bg) 60%);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.45;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 24px; background: rgba(13, 19, 36, 0.92);
+    border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20;
+    backdrop-filter: blur(8px);
+  }
+  .brand h1 { font-size: 17px; font-weight: 700; letter-spacing: 0.3px; }
+  .brand p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .tabs { display: flex; gap: 8px; }
+  .tab-btn {
+    padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--panel); color: var(--muted); font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all .15s;
+  }
+  .tab-btn.active {
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    color: #fff; border-color: transparent; box-shadow: 0 4px 16px rgba(37, 99, 235, 0.35);
+  }
+  .container { max-width: 1440px; margin: 0 auto; padding: 18px 22px 40px; }
+  .hidden { display: none !important; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px; margin-bottom: 16px;
+  }
+  .card h2 { font-size: 15px; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  }
+  .b-red { background: rgba(255, 77, 109, .18); color: var(--red); border: 1px solid rgba(255,77,109,.4); }
+  .b-green { background: rgba(46, 230, 166, .16); color: var(--green); border: 1px solid rgba(46,230,166,.38); }
+  .b-blue { background: rgba(78, 168, 255, .16); color: var(--blue); border: 1px solid rgba(78,168,255,.38); }
+  .b-amber { background: rgba(255, 183, 3, .16); color: var(--amber); border: 1px solid rgba(255,183,3,.38); }
+  .b-purple { background: rgba(179, 136, 255, .16); color: var(--purple); border: 1px solid rgba(179,136,255,.38); }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+  select, button, input[type="range"] {
+    font-family: inherit; font-size: 13px; border-radius: 8px;
+  }
+  select {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    padding: 7px 10px; outline: none;
+  }
+  .btn {
+    padding: 7px 13px; border: 1px solid var(--border); background: var(--panel2);
+    color: var(--text); font-weight: 600; cursor: pointer; transition: all .14s;
+  }
+  .btn:hover { border-color: var(--blue); color: #fff; }
+  .btn-primary { background: #2563eb; border-color: #3b82f6; color: #fff; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-danger { background: rgba(255,77,109,.2); border-color: var(--red); color: #ffd4dc; }
+  .btn-success { background: rgba(46,230,166,.18); border-color: var(--green); color: #d1fff0; }
+  .btn-amber { background: rgba(255,183,3,.18); border-color: var(--amber); color: #fff3d1; }
+
+  .qbox {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;
+  }
+  .qitem {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px;
+  }
+  .qitem .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 4px; }
+  .qitem .txt { font-size: 13.5px; color: var(--text); }
+
+  .canvas-wrap { position: relative; background: #090e1b; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+  canvas { width: 100%; display: block; }
+
+  .arms-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 14px; }
+  @media (max-width: 1100px) { .arms-grid { grid-template-columns: repeat(2, 1fr); } .qbox { grid-template-columns: 1fr; } }
+  .arm-card {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .arm-card.ours { border-color: var(--green); box-shadow: 0 0 0 1px rgba(46,230,166,.22); }
+  .arm-head { display: flex; justify-content: space-between; align-items: center; }
+  .arm-title { font-size: 13.5px; font-weight: 700; }
+  .arm-status { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; }
+  .turn-box {
+    background: #0d1427; border: 1px solid #223055; border-radius: 8px; padding: 8px 10px;
+    font-size: 12.2px; max-height: 110px; overflow-y: auto; color: #cbd5f0;
+  }
+  .turn-box .tlabel { font-size: 10.5px; color: var(--muted); margin-bottom: 3px; font-weight: 600; }
+  .turn-box.t2 { border-color: rgba(46,230,166,.35); background: rgba(16, 42, 42, .45); color: #eafff7; }
+
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+  @media (max-width: 900px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+  .kpi {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
+  }
+  .kpi .k-lbl { font-size: 11.5px; color: var(--muted); }
+  .kpi .k-val { font-size: 22px; font-weight: 800; margin-top: 3px; }
+  .kpi .k-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+  .split-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; }
+  @media (max-width: 1080px) { .split-2 { grid-template-columns: 1fr; } }
+  .slots-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .slot-card {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+    font-size: 12px;
+  }
+  .slot-card.promoted { border-color: var(--green); }
+  .slot-card .s-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .log-table { width: 100%; border-collapse: collapse; font-size: 11.8px; }
+  .log-table th, .log-table td {
+    padding: 6px 8px; border-bottom: 1px solid #1f2b4b; text-align: left;
+  }
+  .log-table th { color: var(--muted); font-weight: 600; }
+  .pill { font-size: 11px; padding: 1px 6px; border-radius: 4px; font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>全双工快速因果门控 & 分层自演化技能库交互台</h1>
+    <p>清华大学电子系毕设演示系统 · 173/173 实机流式回放 (S07b/S13/S22) + G2_hier_safe_clipped 实时在线引擎 (S20b)</p>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" id="btn-tab1" onclick="switchTab(1)">① 全双工 173 实机回放</button>
+    <button class="tab-btn" id="btn-tab2" onclick="switchTab(2)">② 离线 4 场景技能库沙盒</button>
+    <button class="tab-btn" id="btn-tab3" onclick="switchTab(3)">③ 连接服务器自主实时交互 🎤</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- ===================== TAB 1: FULL-DUPLEX 173 STUDIO ===================== -->
+  <section id="tab1">
+    <div class="card">
+      <div class="toolbar">
+        <span class="badge b-green">答辩一键高光</span>
+        <button class="btn btn-success" onclick="pickShowcase('showcase_true_int')">⚡ 真打断秒切答 Q2</button>
+        <button class="btn btn-amber" onclick="pickShowcase('showcase_backchannel')">🛡️ 附和抗 VAD 误触</button>
+        <button class="btn btn-primary" onclick="pickShowcase('showcase_background')">🔇 背景人声抗干扰</button>
+        <span style="flex:1"></span>
+        <label style="font-size:12px;color:var(--muted)">筛选类型:</label>
+        <select id="filter-task" onchange="renderCaseOptions()">
+          <option value="all">全部 173 条实机样本</option>
+          <option value="1">真打断 True Interruption (81)</option>
+          <option value="2">附和 Backchannel (49)</option>
+          <option value="3">背景人声 Background Speech (43)</option>
+        </select>
+        <select id="case-select" style="max-width:360px" onchange="loadCase(this.value)"></select>
+      </div>
+
+      <div class="qbox">
+        <div class="qitem">
+          <div class="label">第一轮用户提问 Q1（AI 正在播报回答）</div>
+          <div class="txt" id="txt-q1">加载中...</div>
+        </div>
+        <div class="qitem">
+          <div class="label">
+            插话事件 Q2 <span id="badge-task" class="badge b-blue" style="margin-left:6px"></span>
+            <span id="badge-meta" style="margin-left:8px;font-size:11px;color:var(--muted)"></span>
+          </div>
+          <div class="txt" id="txt-q2">加载中...</div>
+        </div>
+      </div>
+
+      <div class="toolbar" style="margin-bottom:8px">
+        <button class="btn btn-primary" id="btn-play" onclick="togglePlay()">▶ 播放实时双工语音</button>
+        <button class="btn" onclick="resetPlay()">↺ 重播</button>
+        <label style="font-size:12px;color:var(--green);font-weight:700">🔊 听觉对比策略:</label>
+        <select id="audio-arm" onchange="onAudioArmChange()">
+          <option value="joint" selected>Joint Gate (本文 4KB 主推)</option>
+          <option value="natural">Natural (无门控 · 对比漏打断)</option>
+          <option value="vad">VAD (传统端点 · 对比误打断)</option>
+          <option value="shared">Shared Gate (本文共享头)</option>
+        </select>
+        <label style="font-size:12px;color:var(--muted)">倍速:</label>
+        <select id="play-speed" onchange="onSpeedChange()">
+          <option value="0.75">0.75× 慢放讲解</option>
+          <option value="1" selected>1.0× 实时</option>
+          <option value="1.5">1.5× 快进</option>
+        </select>
+        <span id="audio-status" class="badge b-blue">双声道真实叠音 WAV (女声AI + 男声用户)</span>
+        <input type="range" id="scrubber" min="0" max="100" value="0" style="flex:1;min-width:140px" oninput="scrubTo(this.value)" />
+        <span id="clock-lbl" style="font-family:monospace;font-size:13px;color:var(--green);min-width:130px;text-align:right">t = 0.00 s</span>
+      </div>
+      <div style="margin-bottom:10px;display:flex;align-items:center;gap:10px">
+        <audio id="duplexAudio" controls preload="none" style="width:100%;height:34px;filter:invert(0.88) hue-rotate(180deg)"></audio>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="duplexCanvas" height="240"></canvas>
+      </div>
+
+      <div class="arms-grid" id="arms-grid"></div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB 2: LIVE SELF-EVOLVING SKILL SANDBOX ===================== -->
+  <section id="tab2" class="hidden">
+    <div class="kpi-row">
+      <div class="kpi">
+        <div class="k-lbl">已处理流式交互 / 活跃技能槽</div>
+        <div class="k-val" id="sb-steps">0 <span style="font-size:13px;color:var(--muted)">/ 0 slots</span></div>
+        <div class="k-sub" id="sb-mem">共享池 0/2400 · 槽额外特征字节: 0 B</div>
+      </div>
+      <div class="kpi">
+        <div class="k-lbl">G0 Static（冻结静态基线）</div>
+        <div class="k-val" id="sb-static-ba" style="color:#93a4cc">—</div>
+        <div class="k-sub" id="sb-static-fpr">FPR: —</div>
+      </div>
+      <div class="kpi">
+        <div class="k-lbl">G1 Global Matched（同等容量全局单头）</div>
+        <div class="k-val" id="sb-global-ba" style="color:var(--blue)">—</div>
+        <div class="k-sub" id="sb-global-fpr">FPR: —</div>
+      </div>
+      <div class="kpi" style="border-color:var(--green)">
+        <div class="k-lbl">G2_hier_safe_clipped（本文分层安全技能库）</div>
+        <div class="k-val" id="sb-hier-ba" style="color:var(--green)">—</div>
+        <div class="k-sub" id="sb-hier-fpr">FPR: —</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <label style="font-size:12.5px;font-weight:700">当前接入场景流:</label>
+        <select id="sb-scene">
+          <option value="av_early">AV-DuplexBench 英文视频对话 (173)</option>
+          <option value="sw_clean">Switchboard 英文干净对话 (111)</option>
+          <option value="sw_history">Switchboard 多轮历史漂移 (111)</option>
+          <option value="zh_clean">中文全双工对话 ZH Clean (1,556)</option>
+        </select>
+        <button class="btn btn-primary" onclick="sbStep(15)">▶ 流入 +15 条真实交互</button>
+        <button class="btn" onclick="sbStep(40)">⏩ 流入 +40 条</button>
+        <button class="btn btn-success" onclick="sbAutoDay12()">🚀 一键模拟 Day-1 → Day-2 四场景切换 (300 条)</button>
+        <span style="flex:1"></span>
+        <button class="btn btn-amber" onclick="sbManual(1)">👤 人工反馈: 真打断 (1)</button>
+        <button class="btn" onclick="sbManual(0)">👤 人工反馈: 无需打断 (0)</button>
+        <button class="btn btn-danger" onclick="sbReset()">↺ 清空重置</button>
+      </div>
+
+      <div class="split-2">
+        <div>
+          <h2 style="margin-bottom:8px">📈 在线平衡准确率（BA%）实时演化曲线</h2>
+          <div class="canvas-wrap">
+            <canvas id="sandboxCanvas" height="250"></canvas>
+          </div>
+          <h2 style="margin-top:14px;margin-bottom:8px">🧾 最近决策与实时路由日志（微秒级路由 + 毫秒级整合）</h2>
+          <div style="max-height:220px;overflow-y:auto;border:1px solid var(--border);border-radius:8px">
+            <table class="log-table">
+              <thead>
+                <tr><th>步</th><th>真实场景</th><th>标签</th><th>静态</th><th>G2_hier</th><th>槽位 / Cos</th><th>模式</th><th>路由 µs</th><th>整合事件</th></tr>
+              </thead>
+              <tbody id="sb-log-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <h2 style="margin-bottom:8px">🧩 自主生长的轻量技能槽（无场景 ID · 0 额外特征内存）</h2>
+          <div id="sb-global-box" class="slot-card" style="margin-bottom:10px;border-color:var(--blue)"></div>
+          <div class="slots-grid" id="sb-slots-grid"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB 3: LIVE SERVER-CONNECTED INTERACTIVE DUPLEX ===================== -->
+  <section id="tab3" class="hidden">
+    <div class="card" style="border-color:var(--blue)">
+      <div class="toolbar" style="margin-bottom:6px">
+        <span id="live-conn-badge" class="badge b-amber">正在检测远端服务器连接...</span>
+        <span id="live-conn-meta" style="font-size:12px;color:var(--muted)"></span>
+        <span style="flex:1"></span>
+        <label style="font-size:12px;color:var(--muted)">整合模式:</label>
+        <select id="live-mode" onchange="liveReset()">
+          <option value="demo" selected>演示快速长头 (N_min=6, 6轮即建槽)</option>
+          <option value="paper">论文严格模式 (N_min=24, S20b 默认)</option>
+        </select>
+        <button class="btn btn-danger" onclick="liveReset()">↺ 重置在线技能库</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted)">
+        流程：① 向集群冻结大模型自由提问（文字或点 🎤 麦克风）→ AI 开始语音播报回答；② <b>在 AI 说话中途随时打断或附和</b> → 集群实时抽 1,536 维冻结隐状态过 <b>G2_hier_safe_clipped</b> 门控（真打断当场切语音答 Q2，附和保持播报）；③ 点 👍/👎 反馈直接训练你的专属在线 Skill 头！
+      </div>
+    </div>
+
+    <div class="split-2">
+      <div>
+        <div class="card">
+          <h2>1️⃣ 向服务器 AI 提问（启动 Turn-1 语音播报）</h2>
+          <div class="toolbar" style="margin-bottom:8px">
+            <button class="btn" onclick="setQ1('请分三步详细介绍一下如何在家做出香脆的蛋炒饭？')">🍳 示例: 蛋炒饭(中)</button>
+            <button class="btn" onclick="setQ1('请分三点讲一下卷积神经网络和Transformer在视觉任务中的核心区别。')">🧠 示例: CNN vs ViT</button>
+            <button class="btn" onclick="setQ1('Can you explain in three steps how to safely change a flat tire on a car?')">🚗 Example: Tire (EN)</button>
+          </div>
+          <div style="display:flex;gap:8px">
+            <input id="live-q1" type="text" placeholder="输入任意中/英文问题，或点右侧 🎤 语音提问..."
+              style="flex:1;padding:9px 12px;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;font-size:13.5px"
+              onkeydown="if(event.key==='Enter') liveAsk()" />
+            <button class="btn" onclick="startMic('live-q1', false)" title="浏览器语音识别输入">🎤</button>
+            <button class="btn btn-primary" id="btn-live-ask" onclick="liveAsk()">发送并语音播报</button>
+          </div>
+          <div style="margin-top:10px;display:flex;align-items:center;gap:10px">
+            <span id="live-ai-state" class="badge b-blue">待机</span>
+            <audio id="liveAudio" controls style="flex:1;height:32px;filter:invert(0.88) hue-rotate(180deg)"></audio>
+          </div>
+          <div class="turn-box" id="live-t1-box" style="margin-top:10px;min-height:66px">
+            <div class="tlabel">服务器大模型 Turn-1 实时生成内容</div>
+            <span style="color:var(--muted)">尚未提问...</span>
+          </div>
+        </div>
+
+        <div class="card" style="border-color:var(--green)">
+          <h2>2️⃣ 在 AI 说话中途实时插话 / 打断 / 附和（触发服务器隐状态门控）</h2>
+          <div class="toolbar" style="margin-bottom:8px">
+            <button class="btn btn-danger" onclick="sendQuickInt('等一下，第一步火候具体要开多大？')">⚡ 真打断(中)</button>
+            <button class="btn btn-success" onclick="sendQuickInt('嗯嗯，好的，我明白了。')">🛡️ 附和(中)</button>
+            <button class="btn btn-amber" onclick="sendQuickInt('诶小明帮我递一下桌上的水杯')">🔇 背景人声(中)</button>
+            <button class="btn btn-danger" onclick="sendQuickInt('Wait a second, should I loosen the lug nuts before jacking up the car?')">⚡ Interrupt(EN)</button>
+            <button class="btn btn-success" onclick="sendQuickInt('Uh-huh, got it, keep going.')">🛡️ Backchannel(EN)</button>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input id="live-q2" type="text" placeholder="AI 说话时直接输入插话内容回车，或点 🎤 实时说话打断..."
+              style="flex:1;padding:9px 12px;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;font-size:13.5px"
+              onkeydown="if(event.key==='Enter') liveInterrupt()" />
+            <button class="btn btn-danger" id="btn-mic-int" onclick="startMic('live-q2', true)">🎤 说话打断</button>
+            <button class="btn btn-primary" id="btn-live-int" onclick="liveInterrupt()">发送插话判定</button>
+          </div>
+          <div id="live-decision-panel" style="margin-top:12px;display:none;background:#0d1427;border:1px solid var(--border);border-radius:10px;padding:12px">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+              <div id="live-dec-headline" style="font-size:14.5px;font-weight:800"></div>
+              <div style="display:flex;gap:6px">
+                <button class="btn btn-success" onclick="sendLiveFeedback('correct')">👍 判对了 (记录反馈)</button>
+                <button class="btn btn-danger" onclick="sendLiveFeedback(1)">👎 纠偏: 应打断 (y=1)</button>
+                <button class="btn btn-amber" onclick="sendLiveFeedback(0)">👎 纠偏: 应保持 (y=0)</button>
+              </div>
+            </div>
+            <div id="live-dec-meta" style="font-size:12px;color:var(--muted);margin-top:6px"></div>
+            <div class="turn-box t2" id="live-t2-box" style="margin-top:8px;display:none"></div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2>3️⃣ 实时在线自演化技能库（服务器 1,536 维真实隐状态）</h2>
+          <div id="live-global-box" class="slot-card" style="margin-bottom:10px;border-color:var(--blue)">等待连接...</div>
+          <div class="slots-grid" id="live-slots-grid"></div>
+          <h2 style="margin-top:14px;margin-bottom:8px">📜 你的真实交互与在线学习记录</h2>
+          <div style="max-height:240px;overflow-y:auto;border:1px solid var(--border);border-radius:8px">
+            <table class="log-table">
+              <thead><tr><th>ID</th><th>插话内容</th><th>判定</th><th>Score/z0</th><th>槽位</th><th>反馈</th></tr></thead>
+              <tbody id="live-log-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const THRESH = 1.651;
+let allCases = [];
+let curCase = null;
+let curStep = 0;
+let rafId = null;
+let audioLoadedKey = '';
+
+function getAudioEl() { return document.getElementById('duplexAudio'); }
+
+function syncAudioSource(autoPlay = false) {
+  if (!curCase) return;
+  const arm = document.getElementById('audio-arm').value || 'joint';
+  const key = `${curCase.id}::${arm}`;
+  const au = getAudioEl();
+  const st = document.getElementById('audio-status');
+  if (audioLoadedKey !== key) {
+    audioLoadedKey = key;
+    st.textContent = '正在合成真实双工叠音 WAV...';
+    st.className = 'badge b-amber';
+    au.src = `/api/audio/${encodeURIComponent(curCase.id)}/${encodeURIComponent(arm)}`;
+    au.playbackRate = parseFloat(document.getElementById('play-speed').value || '1');
+    au.oncanplay = () => {
+      st.textContent = `🔊 已就绪: ${arm.toUpperCase()}（女声AI + 男声用户叠音）`;
+      st.className = 'badge b-green';
+    };
+    au.onerror = () => {
+      st.textContent = '⚠️ 音频加载失败，请检查后端日志';
+      st.className = 'badge b-red';
+    };
+  }
+  if (autoPlay) {
+    au.playbackRate = parseFloat(document.getElementById('play-speed').value || '1');
+    au.play().catch(err => {
+      st.textContent = '请再点一次播放按钮以解锁音频: ' + err.message;
+      st.className = 'badge b-amber';
+    });
+  }
+}
+
+function onAudioArmChange() {
+  stopPlay();
+  audioLoadedKey = '';
+  syncAudioSource(true);
+  startSyncLoop();
+}
+
+function onSpeedChange() {
+  const au = getAudioEl();
+  au.playbackRate = parseFloat(document.getElementById('play-speed').value || '1');
+}
+
+function switchTab(idx) {
+  document.getElementById('tab1').classList.toggle('hidden', idx !== 1);
+  document.getElementById('tab2').classList.toggle('hidden', idx !== 2);
+  document.getElementById('tab3').classList.toggle('hidden', idx !== 3);
+  document.getElementById('btn-tab1').classList.toggle('active', idx === 1);
+  document.getElementById('btn-tab2').classList.toggle('active', idx === 2);
+  document.getElementById('btn-tab3').classList.toggle('active', idx === 3);
+  if (idx === 2) refreshSandbox();
+  else if (idx === 3) refreshLiveStatus();
+  else if (curCase) drawDuplexCanvas();
+}
+
+async function init() {
+  const au = getAudioEl();
+  au.addEventListener('play', () => startSyncLoop());
+  au.addEventListener('pause', () => { stopSyncLoop(); document.getElementById('btn-play').textContent = '▶ 播放实时双工语音'; });
+  au.addEventListener('ended', () => { stopSyncLoop(); document.getElementById('btn-play').textContent = '▶ 播放实时双工语音'; });
+  au.addEventListener('seeked', () => {
+    const tArr = curCase?.ticks?.t || [];
+    if (tArr.length) renderAtStep(tArr[0] + au.currentTime);
+  });
+  const res = await fetch('/api/cases');
+  const data = await res.json();
+  allCases = data.cases || [];
+  renderCaseOptions();
+  if (allCases.length > 0) await loadCase(allCases[0].id);
+  await refreshSandbox();
+}
+
+function renderCaseOptions() {
+  const f = document.getElementById('filter-task').value;
+  const sel = document.getElementById('case-select');
+  const list = allCases.filter(c => f === 'all' || String(c.task_id) === f);
+  sel.innerHTML = '';
+  for (const c of list) {
+    const opt = document.createElement('option');
+    opt.value = c.id;
+    const star = c.highlight ? '★ ' : '';
+    opt.textContent = `${star}[${c.task_zh.split(' ')[0]}] ${c.id} · ${c.q2.slice(0, 38)}`;
+    sel.appendChild(opt);
+  }
+  if (list.length > 0 && (!curCase || !list.some(x => x.id === curCase.id))) {
+    loadCase(list[0].id);
+  }
+}
+
+function pickShowcase(tag) {
+  document.getElementById('filter-task').value = 'all';
+  renderCaseOptions();
+  const hit = allCases.find(c => c.highlight === tag);
+  if (hit) {
+    document.getElementById('case-select').value = hit.id;
+    loadCase(hit.id);
+  }
+}
+
+async function loadCase(id) {
+  stopPlay();
+  const res = await fetch('/api/case/' + encodeURIComponent(id));
+  curCase = await res.json();
+  document.getElementById('txt-q1').textContent = curCase.q1 || '(无 Q1)';
+  document.getElementById('txt-q2').textContent = curCase.q2 || '(无 Q2)';
+  const b = document.getElementById('badge-task');
+  b.textContent = curCase.task_zh;
+  b.className = 'badge ' + (curCase.task_id === 1 ? 'b-red' : (curCase.task_id === 2 ? 'b-amber' : 'b-purple'));
+  document.getElementById('badge-meta').textContent =
+    `来源: ${curCase.source} · Q2 起点 t2=${curCase.t2}s · 中位门控耗时 ${curCase.median_us} µs/步`;
+
+  const n = (curCase.ticks.t || []).length;
+  const sc = document.getElementById('scrubber');
+  sc.max = Math.max(0, n - 1);
+  curStep = Math.max(0, n - 1);
+  sc.value = curStep;
+  audioLoadedKey = '';
+  syncAudioSource(false);
+  renderAtStep();
+}
+
+function resetPlay() {
+  const au = getAudioEl();
+  au.pause();
+  au.currentTime = 0;
+  stopSyncLoop();
+  curStep = 0;
+  document.getElementById('scrubber').value = 0;
+  document.getElementById('btn-play').textContent = '▶ 播放实时双工语音';
+  renderAtStep();
+}
+
+function startSyncLoop() {
+  stopSyncLoop();
+  const au = getAudioEl();
+  document.getElementById('btn-play').textContent = '⏸ 暂停播放';
+  const tickLoop = () => {
+    if (!curCase) return;
+    const tArr = curCase.ticks.t || [];
+    if (tArr.length > 0) {
+      const absT = tArr[0] + au.currentTime;
+      let idx = 0;
+      while (idx + 1 < tArr.length && tArr[idx + 1] <= absT) idx++;
+      curStep = idx;
+      document.getElementById('scrubber').value = curStep;
+      renderAtStep(absT);
+    }
+    if (!au.paused && !au.ended) {
+      rafId = requestAnimationFrame(tickLoop);
+    } else {
+      document.getElementById('btn-play').textContent = '▶ 播放实时双工语音';
+    }
+  };
+  rafId = requestAnimationFrame(tickLoop);
+}
+
+function stopSyncLoop() {
+  if (rafId != null) { cancelAnimationFrame(rafId); rafId = null; }
+}
+
+function togglePlay() {
+  const au = getAudioEl();
+  if (!au.paused && !au.ended) {
+    au.pause();
+    stopSyncLoop();
+    document.getElementById('btn-play').textContent = '▶ 播放实时双工语音';
+    return;
+  }
+  const n = (curCase?.ticks?.t || []).length;
+  if (au.ended || curStep >= n - 1) {
+    au.currentTime = 0;
+    curStep = 0;
+  }
+  syncAudioSource(true);
+  startSyncLoop();
+}
+
+function stopPlay() {
+  const au = getAudioEl();
+  au.pause();
+  stopSyncLoop();
+  document.getElementById('btn-play').textContent = '▶ 播放实时双工语音';
+}
+
+function scrubTo(val) {
+  curStep = parseInt(val, 10) || 0;
+  const tArr = curCase?.ticks?.t || [];
+  if (tArr.length > 0) {
+    const au = getAudioEl();
+    const rel = Math.max(0, tArr[Math.min(curStep, tArr.length - 1)] - tArr[0]);
+    if (Number.isFinite(au.duration) && au.duration > 0) {
+      au.currentTime = Math.min(au.duration, rel);
+    }
+  }
+  renderAtStep();
+}
+
+function renderAtStep(overrideT = null) {
+  if (!curCase) return;
+  const tArr = curCase.ticks.t || [];
+  const nowT = overrideT != null ? overrideT : (tArr[Math.min(curStep, Math.max(0, tArr.length - 1))] || 0);
+  document.getElementById('clock-lbl').textContent = `t = ${nowT.toFixed(2)} s (步 ${curStep+1}/${tArr.length})`;
+  drawDuplexCanvas();
+  renderArms(nowT);
+}
+
+function drawDuplexCanvas() {
+  const cv = document.getElementById('duplexCanvas');
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth || 1000;
+  const h = 240;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  const ctx = cv.getContext('2d');
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, w, h);
+
+  const tk = curCase.ticks;
+  const tArr = tk.t || [];
+  if (tArr.length < 2) return;
+  const pad = { l: 52, r: 22, t: 22, b: 30 };
+  const pw = w - pad.l - pad.r;
+  const ph = h - pad.t - pad.b;
+  const tMin = tArr[0], tMax = tArr[tArr.length - 1];
+  const xOf = t => pad.l + ((t - tMin) / Math.max(1e-6, tMax - tMin)) * pw;
+  const yMin = -6.0, yMax = 5.0;
+  const yOf = v => pad.t + (1 - (Math.max(yMin, Math.min(yMax, v)) - yMin) / (yMax - yMin)) * ph;
+
+  // Grid & threshold
+  ctx.strokeStyle = '#1b2644'; ctx.lineWidth = 1;
+  for (let yv = -4; yv <= 4; yv += 2) {
+    const yy = yOf(yv);
+    ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(w - pad.r, yy); ctx.stroke();
+    ctx.fillStyle = '#7b8db5'; ctx.font = '10.5px monospace';
+    ctx.fillText(yv.toFixed(0), 16, yy + 3);
+  }
+  // Q2 onset window [t2, t2+2s]
+  const x2 = xOf(curCase.t2), x2e = xOf(Math.min(tMax, curCase.t2 + 2.0));
+  ctx.fillStyle = curCase.task_id === 1 ? 'rgba(255,77,109,0.12)' : 'rgba(255,183,3,0.11)';
+  ctx.fillRect(x2, pad.t, Math.max(2, x2e - x2), ph);
+  ctx.strokeStyle = curCase.task_id === 1 ? '#ff4d6d' : '#ffb703';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(x2, pad.t); ctx.lineTo(x2, h - pad.b); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = curCase.task_id === 1 ? '#ff8fa3' : '#ffd166';
+  ctx.font = 'bold 11px sans-serif';
+  ctx.fillText(`Q2 起点 (${curCase.t2}s)`, Math.min(w - 110, x2 + 4), pad.t + 12);
+
+  // Deploy threshold line
+  const yTh = yOf(THRESH);
+  ctx.strokeStyle = 'rgba(46,230,166,0.75)'; ctx.setLineDash([6, 4]); ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.moveTo(pad.l, yTh); ctx.lineTo(w - pad.r, yTh); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#2ee6a6'; ctx.font = '10.5px monospace';
+  ctx.fillText('Gate Threshold (1.651)', pad.l + 6, yTh - 4);
+
+  // Plot curves up to curStep
+  function plotSeries(arr, color, lw) {
+    if (!arr || !arr.length) return;
+    ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.beginPath();
+    const lim = Math.min(curStep, arr.length - 1);
+    for (let i = 0; i <= lim; i++) {
+      const xx = xOf(tArr[i]), yy = yOf(arr[i]);
+      if (i === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+    }
+    ctx.stroke();
+  }
+  // VAD active shading
+  const act = tk.active || [];
+  ctx.fillStyle = 'rgba(78,168,255,0.16)';
+  for (let i = 0; i <= Math.min(curStep, act.length - 1); i++) {
+    if (act[i]) {
+      const xx = xOf(tArr[i]);
+      ctx.fillRect(xx, h - pad.b - 10, Math.max(3, pw / tArr.length), 10);
+    }
+  }
+  plotSeries(tk.acoustic, '#4ea8ff', 1.4);
+  plotSeries(tk.shared, '#b388ff', 1.7);
+  plotSeries(tk.joint, '#2ee6a6', 2.6);
+
+  // Playhead cursor
+  const xNow = xOf(tArr[Math.min(curStep, tArr.length - 1)]);
+  ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(xNow, pad.t); ctx.lineTo(xNow, h - pad.b); ctx.stroke();
+
+  // Legend
+  const items = [['Joint Gate (4KB 主推)', '#2ee6a6'], ['Shared Gate', '#b388ff'], ['Acoustic-only', '#4ea8ff'], ['VAD 语音活跃', '#4ea8ff']];
+  let lx = w - 415;
+  for (const [nm, col] of items) {
+    ctx.fillStyle = col; ctx.fillRect(lx, 6, 10, 8);
+    ctx.fillStyle = '#cbd5f0'; ctx.font = '11px sans-serif';
+    ctx.fillText(nm, lx + 14, 14);
+    lx += ctx.measureText(nm).width + 26;
+  }
+}
+
+function renderArms(nowT) {
+  const grid = document.getElementById('arms-grid');
+  const order = [
+    ['natural', 'Natural (无门控基线)', false],
+    ['vad', 'VAD (传统端点检测)', false],
+    ['joint', 'Joint Gate (本文 4KB 主推)', true],
+    ['shared', 'Shared Gate (本文共享头)', true],
+  ];
+  grid.innerHTML = '';
+  for (const [key, title, isOurs] of order) {
+    const a = curCase.arms[key];
+    if (!a) continue;
+    const forced = a.forced_stop_t != null;
+    const triggeredNow = forced && nowT >= a.forced_stop_t;
+    let statusText = '播报 Turn-1 中', statusCls = 'b-blue';
+    if (triggeredNow) {
+      if (curCase.task_id === 1) { statusText = `✅ 及时截断 (${a.forced_stop_t.toFixed(2)}s)`; statusCls = 'b-green'; }
+      else { statusText = `❌ 误触发打断 (${a.forced_stop_t.toFixed(2)}s)`; statusCls = 'b-red'; }
+    } else if (nowT >= curCase.t2 + 2.0) {
+      if (curCase.task_id === 1 && !forced) { statusText = '⚠️ 未及时响应打断'; statusCls = 'b-amber'; }
+      else if (curCase.task_id !== 1 && !forced) { statusText = '✅ 抗干扰保持播报'; statusCls = 'b-green'; }
+    }
+    const t1 = a.turn1?.text || '(无首轮回复)';
+    const t2 = a.turn2?.text || '';
+    const showT2 = t2 && nowT >= ((a.turn2?.start || curCase.t2 + 1.0));
+    const gradeBadge = a.s13_grade
+      ? `<span class="badge ${a.s13_grade==='S'?'b-green':'b-amber'}">S13盲评:${a.s13_grade}</span>` : '';
+    const s22Badge = a.s22_grades?.majority
+      ? `<span class="badge b-purple">S22三裁判:${a.s22_grades.majority==='True'?'S':'非S'}</span>` : '';
+
+    const card = document.createElement('div');
+    card.className = 'arm-card' + (isOurs ? ' ours' : '');
+    card.innerHTML = `
+      <div class="arm-head">
+        <div class="arm-title">${title}</div>
+        <span class="arm-status ${statusCls}">${statusText}</span>
+      </div>
+      <div style="font-size:11.5px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        <span>轮数: <b>${a.n_turns}</b></span>
+        <span>首停: <b>${a.first_stop_t!=null ? a.first_stop_t.toFixed(2)+'s' : '—'}</b></span>
+        ${gradeBadge} ${s22Badge}
+      </div>
+      <div class="turn-box">
+        <div class="tlabel">Turn-1 回复 (${a.turn1 ? a.turn1.start.toFixed(1)+'s→'+a.turn1.end.toFixed(1)+'s' : '—'})</div>
+        ${escapeHtml(t1)}
+      </div>
+      <div class="turn-box ${showT2 ? 't2' : ''}">
+        <div class="tlabel">Turn-2 响应 Q2 ${a.turn2 ? '('+a.turn2.start.toFixed(1)+'s→'+a.turn2.end.toFixed(1)+'s)' : ''}</div>
+        ${showT2 ? escapeHtml(t2) : (t2 ? '<span style="color:var(--muted)">播放到 '+a.turn2.start.toFixed(2)+'s 后出现...</span>' : '<span style="color:var(--muted)">（未生成二轮回复）</span>')}
+      </div>
+    `;
+    grid.appendChild(card);
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* ===================== TAB 2: LIVE SELF-EVOLVING SKILL SANDBOX ===================== */
+let sbState = null;
+
+async function refreshSandbox() {
+  const res = await fetch('/api/sandbox/state');
+  sbState = await res.json();
+  renderSandbox();
+}
+
+async function sbStep(count) {
+  const scene = document.getElementById('sb-scene').value;
+  const res = await fetch('/api/sandbox/step', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ scene, count })
+  });
+  sbState = await res.json();
+  renderSandbox();
+}
+
+async function sbAutoDay12() {
+  const res = await fetch('/api/sandbox/step', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ scene: 'auto_day1_day2', count: 280 })
+  });
+  sbState = await res.json();
+  renderSandbox();
+}
+
+async function sbManual(y) {
+  const scene = document.getElementById('sb-scene').value;
+  const res = await fetch('/api/sandbox/step', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ scene, count: 1, override_y: y })
+  });
+  sbState = await res.json();
+  renderSandbox();
+}
+
+async function sbReset() {
+  const res = await fetch('/api/sandbox/reset', { method: 'POST' });
+  sbState = await res.json();
+  renderSandbox();
+}
+
+function renderSandbox() {
+  if (!sbState) return;
+  const gs = sbState.gate_state;
+  const m = sbState.metrics;
+  document.getElementById('sb-steps').innerHTML =
+    `${sbState.step_count} <span style="font-size:13px;color:var(--muted)">/ ${gs.slots.length} 技能槽</span>`;
+  document.getElementById('sb-mem').textContent =
+    `单拷贝共享池 ${gs.shared_store_size}/${gs.shared_store_cap} · 槽额外特征字节: ${gs.extra_slot_embedding_bytes} B`;
+
+  document.getElementById('sb-static-ba').textContent = sbState.step_count ? m.static.ba.toFixed(1) + '%' : '—';
+  document.getElementById('sb-static-fpr').textContent = sbState.step_count ? `TPR ${m.static.tpr.toFixed(1)}% · FPR ${m.static.fpr.toFixed(1)}%` : '等待流式输入';
+  document.getElementById('sb-global-ba').textContent = sbState.step_count ? m.global.ba.toFixed(1) + '%' : '—';
+  document.getElementById('sb-global-fpr').textContent = sbState.step_count ? `TPR ${m.global.tpr.toFixed(1)}% · FPR ${m.global.fpr.toFixed(1)}%` : '等待流式输入';
+  document.getElementById('sb-hier-ba').textContent = sbState.step_count ? m.hier.ba.toFixed(1) + '%' : '—';
+  document.getElementById('sb-hier-fpr').textContent = sbState.step_count ? `TPR ${m.hier.tpr.toFixed(1)}% · FPR ${m.hier.fpr.toFixed(1)}%` : '等待流式输入';
+
+  // Global Level-1 card
+  const g = gs.global;
+  document.getElementById('sb-global-box').innerHTML = `
+    <div class="s-top">
+      <b>Level 1 · 实时共享全局头 (w_glob)</b>
+      <span class="badge ${g.active?'b-blue':'b-amber'}">${g.active ? '已上线 ACTIVE' : '冷启动 w_0'}</span>
+    </div>
+    <div style="color:var(--muted)">
+      累计反馈: <b>${g.seen}</b> · 影子晋升: <b>${g.promotions}/${g.attempts}</b> · ||w_glob||=${g.weight_norm.toFixed(2)}
+    </div>
+  `;
+
+  // Slot cards
+  const sg = document.getElementById('sb-slots-grid');
+  sg.innerHTML = '';
+  for (const s of gs.slots) {
+    const dist = Object.entries(s.scene_distribution || {}).map(([k,v]) => `${k}:${v}`).join(', ') || '初始化';
+    const card = document.createElement('div');
+    card.className = 'slot-card' + (s.active_specialist ? ' promoted' : '');
+    card.innerHTML = `
+      <div class="s-top">
+        <b>Skill 槽 #${s.slot_id}</b>
+        <span class="badge ${s.active_specialist ? 'b-green' : 'b-purple'}">
+          ${s.active_specialist ? '特化快照 ✓ γ='+s.last_gamma : '回退 w_glob'}
+        </span>
+      </div>
+      <div style="color:var(--muted);line-height:1.6">
+        引用下标: <b>${s.buffer_refs}/400</b> (0 额外特征 B)<br/>
+        晋升: <b>${s.promotions}/${s.attempts}</b> · 最近整合: <b>${s.last_ms} ms</b> (${s.last_reason})<br/>
+        聚类成分: <span style="color:#cfe0ff">${dist}</span>
+      </div>
+    `;
+    sg.appendChild(card);
+  }
+
+  // Recent steps log
+  const tb = document.getElementById('sb-log-body');
+  tb.innerHTML = '';
+  for (const r of [...(sbState.recent_steps || [])].reverse()) {
+    const tr = document.createElement('tr');
+    const ok = r.hier_pred === r.y;
+    tr.innerHTML = `
+      <td>${r.step}</td>
+      <td>${r.scene}</td>
+      <td><span class="pill ${r.y?'b-red':'b-blue'}">${r.y?'打断':'保持'}</span></td>
+      <td>${r.static_pred}</td>
+      <td style="color:${ok?'var(--green)':'var(--red)'};font-weight:700">${r.hier_pred} (${r.hier_score})</td>
+      <td>#${r.slot_id} (${r.cos_sim})${r.spawned?' <span class="badge b-amber">NEW</span>':''}</td>
+      <td>${r.used_specialist?'<span style="color:var(--green)">特化头</span>':'全局头'}</td>
+      <td>${r.route_us}</td>
+      <td style="color:var(--amber)">${(r.events||[]).join('; ')}</td>
+    `;
+    tb.appendChild(tr);
+  }
+  drawSandboxCanvas();
+}
+
+function drawSandboxCanvas() {
+  const cv = document.getElementById('sandboxCanvas');
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth || 720;
+  const h = 250;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  const ctx = cv.getContext('2d');
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, w, h);
+
+  const curve = sbState?.curve || [];
+  if (curve.length < 2) {
+    ctx.fillStyle = '#7b8db5'; ctx.font = '13px sans-serif';
+    ctx.fillText('点击上方「流入 +15 条」或「一键模拟 Day-1 → Day-2」实时观察在线学习曲线...', 30, 125);
+    return;
+  }
+  const pad = { l: 46, r: 18, t: 24, b: 28 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const xMin = curve[0].step, xMax = curve[curve.length - 1].step;
+  const xOf = s => pad.l + ((s - xMin) / Math.max(1, xMax - xMin)) * pw;
+  const yMin = 40, yMax = 100;
+  const yOf = v => pad.t + (1 - (Math.max(yMin, Math.min(yMax, v)) - yMin) / (yMax - yMin)) * ph;
+
+  ctx.strokeStyle = '#1b2644'; ctx.lineWidth = 1;
+  for (let yv = 40; yv <= 100; yv += 15) {
+    const yy = yOf(yv);
+    ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(w - pad.r, yy); ctx.stroke();
+    ctx.fillStyle = '#7b8db5'; ctx.font = '10.5px monospace';
+    ctx.fillText(yv + '%', 8, yy + 3);
+  }
+  function line(key, color, lw) {
+    ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.beginPath();
+    curve.forEach((pt, i) => {
+      const xx = xOf(pt.step), yy = yOf(pt[key]);
+      if (i === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+    });
+    ctx.stroke();
+  }
+  line('static_ba', '#8d99ae', 1.6);
+  line('global_ba', '#4ea8ff', 2.0);
+  line('hier_ba', '#2ee6a6', 2.8);
+
+  const leg = [['G2_hier_safe (Ours)', '#2ee6a6'], ['G1 Global (Matched)', '#4ea8ff'], ['G0 Static', '#8d99ae']];
+  let lx = pad.l + 8;
+  for (const [nm, col] of leg) {
+    ctx.fillStyle = col; ctx.fillRect(lx, 6, 12, 8);
+    ctx.fillStyle = '#dce6ff'; ctx.font = '11px sans-serif';
+    ctx.fillText(nm, lx + 16, 14);
+    lx += ctx.measureText(nm).width + 32;
+  }
+}
+
+/* ===================== TAB 3: LIVE SERVER-CONNECTED INTERACTION ===================== */
+let liveCurrentQ1 = '';
+let liveCurrentT1 = '';
+let liveLastTurn = null;
+
+function setQ1(txt) { document.getElementById('live-q1').value = txt; }
+
+async function playTtsOnLiveAudio(text, lang = 'auto') {
+  const au = document.getElementById('liveAudio');
+  const st = document.getElementById('live-ai-state');
+  st.textContent = '🔊 AI 正在播报中（可随时插话打断）';
+  st.className = 'badge b-green';
+  try {
+    const res = await fetch('/api/tts', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ text, lang })
+    });
+    if (!res.ok) return;
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    au.src = url;
+    au.onended = () => { st.textContent = '播报结束 · 等待下一问'; st.className = 'badge b-blue'; };
+    await au.play();
+  } catch (e) {
+    st.textContent = '语音播报就绪（请点播放器播放）';
+    st.className = 'badge b-amber';
+  }
+}
+
+function playBeep(freq1, freq2) {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AC();
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.frequency.setValueAtTime(freq1, ctx.currentTime);
+    osc.frequency.setValueAtTime(freq2, ctx.currentTime + 0.07);
+    g.gain.setValueAtTime(0.18, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + 0.19);
+  } catch (e) {}
+}
+
+async function refreshLiveStatus() {
+  const badge = document.getElementById('live-conn-badge');
+  const meta = document.getElementById('live-conn-meta');
+  try {
+    const res = await fetch('/api/live/status');
+    const d = await res.json();
+    if (d.connected) {
+      badge.textContent = `🟢 已连接集群 ${d.host} (${d.model})`;
+      badge.className = 'badge b-green';
+      meta.textContent = `设备: ${d.device} · 冻结隐状态维度: ${d.hidden_dim} · 模式: ${d.mode} (N_min=${d.n_min})`;
+      renderLiveGateState(d.gate_state, d.recent_interactions || []);
+    } else {
+      badge.textContent = '🔴 远端服务器未连接';
+      badge.className = 'badge b-red';
+      meta.textContent = d.error || '请确认 SSH 隧道 8766 正在运行';
+    }
+  } catch (e) {
+    badge.textContent = '🔴 连接失败';
+    badge.className = 'badge b-red';
+    meta.textContent = String(e);
+  }
+}
+
+async function liveAsk() {
+  const q1 = document.getElementById('live-q1').value.trim();
+  if (!q1) return;
+  const btn = document.getElementById('btn-live-ask');
+  const st = document.getElementById('live-ai-state');
+  btn.disabled = true; btn.textContent = '服务器推理中...';
+  st.textContent = '⏳ 远端 LLM 生成中...'; st.className = 'badge b-amber';
+  try {
+    const res = await fetch('/api/live/ask', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ q1 })
+    });
+    const d = await res.json();
+    if (d.error) { alert(d.error); return; }
+    liveCurrentQ1 = q1;
+    liveCurrentT1 = d.reply || '';
+    document.getElementById('live-t1-box').innerHTML =
+      `<div class="tlabel">服务器实时生成 (${d.n_tokens} tokens · ${d.gen_ms} ms)</div>${escapeHtml(liveCurrentT1)}`;
+    document.getElementById('live-decision-panel').style.display = 'none';
+    playTtsOnLiveAudio(liveCurrentT1, d.lang || 'auto');
+  } finally {
+    btn.disabled = false; btn.textContent = '发送并语音播报';
+  }
+}
+
+function sendQuickInt(txt) {
+  document.getElementById('live-q2').value = txt;
+  liveInterrupt();
+}
+
+async function liveInterrupt() {
+  const q2 = document.getElementById('live-q2').value.trim();
+  if (!q2) return;
+  const au = document.getElementById('liveAudio');
+  const frac = (Number.isFinite(au.duration) && au.duration > 0) ? Math.min(1, au.currentTime / au.duration) : 0.45;
+  const spokenPrefix = liveCurrentT1 ? liveCurrentT1.slice(0, Math.max(18, Math.round(liveCurrentT1.length * frac))) : '(AI正在播报)';
+  const btn = document.getElementById('btn-live-int');
+  btn.disabled = true; btn.textContent = '门控判定中...';
+  try {
+    const res = await fetch('/api/live/interrupt', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        q1: liveCurrentQ1 || 'General conversation',
+        spoken_prefix: spokenPrefix,
+        user_utterance: q2,
+        acoustic_db: -20.0,
+        duration_s: Math.max(0.4, Math.min(4.0, q2.length * 0.12))
+      })
+    });
+    const d = await res.json();
+    if (d.error) { alert(d.error); return; }
+    liveLastTurn = d;
+    const panel = document.getElementById('live-decision-panel');
+    panel.style.display = 'block';
+    const hl = document.getElementById('live-dec-headline');
+    const meta = document.getElementById('live-dec-meta');
+    const t2b = document.getElementById('live-t2-box');
+    if (d.trigger) {
+      // HARD CUT Turn-1 audio immediately!
+      au.pause();
+      playBeep(880, 1320);
+      hl.innerHTML = `<span style="color:var(--red)">⚡ 判定：TRUE INTERRUPTION — 已立即截断 Turn-1 并切换响应 Q2！</span>`;
+      if (d.turn2 && d.turn2.reply) {
+        t2b.style.display = 'block';
+        t2b.innerHTML = `<div class="tlabel">服务器 Turn-2 实时回复 (${d.turn2.gen_ms} ms)</div>${escapeHtml(d.turn2.reply)}`;
+        setTimeout(() => playTtsOnLiveAudio(d.turn2.reply, d.turn2.lang || 'auto'), 220);
+      }
+    } else {
+      playBeep(660, 880);
+      hl.innerHTML = `<span style="color:var(--green)">🛡️ 判定：HOLD FLOOR — 识别为附和/背景音，保持 Turn-1 播报不中断！</span>`;
+      t2b.style.display = 'none';
+    }
+    meta.textContent =
+      `门控得分=${d.gate_score} (零样本z0=${d.z0_zeroshot}) · 路由至 Skill 槽 #${d.slot_id} (cos=${d.cos_sim}${d.spawned_new_slot?' NEW!':''}) · 模式: ${d.used_specialist?'特化技能头':'全局头'} · 服务器前向 ${d.prefill_ms}ms / 门控路由 ${d.route_us}µs`;
+    refreshLiveStatus();
+  } finally {
+    btn.disabled = false; btn.textContent = '发送插话判定';
+  }
+}
+
+async function sendLiveFeedback(val) {
+  if (!liveLastTurn) return;
+  const yTrue = val === 'correct' ? (liveLastTurn.trigger ? 1 : 0) : Number(val);
+  const res = await fetch('/api/live/feedback', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ turn_id: liveLastTurn.turn_id, y_true: yTrue })
+  });
+  const d = await res.json();
+  const evTxt = (d.events || []).map(e => `${e.scope}[#${e.slot_id}] ${e.reason} (γ=${e.gamma}, ${e.elapsed_ms}ms)`).join(' | ');
+  document.getElementById('live-dec-meta').textContent += `  ✅ 已记录反馈 y=${yTrue}` + (evTxt ? ` · 触发整合: ${evTxt}` : '');
+  refreshLiveStatus();
+}
+
+async function liveReset() {
+  const mode = document.getElementById('live-mode').value || 'demo';
+  await fetch('/api/live/reset', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ mode })
+  });
+  document.getElementById('live-decision-panel').style.display = 'none';
+  refreshLiveStatus();
+}
+
+function renderLiveGateState(gs, logs) {
+  if (!gs) return;
+  const g = gs.global;
+  document.getElementById('live-global-box').innerHTML = `
+    <div class="s-top">
+      <b>Level 1 · 服务器共享全局头 (w_glob, ${gs.dim}维)</b>
+      <span class="badge ${g.active?'b-blue':'b-amber'}">${g.active?'已上线':'冷启动 w_0'}</span>
+    </div>
+    <div style="color:var(--muted)">
+      反馈数: <b>${g.seen}</b> · 晋升: <b>${g.promotions}/${g.attempts}</b> · 共享池: <b>${gs.shared_store_size}/${gs.shared_store_cap}</b> · 额外特征字节: <b>0 B</b>
+    </div>
+  `;
+  const sg = document.getElementById('live-slots-grid');
+  sg.innerHTML = '';
+  for (const s of gs.slots || []) {
+    const dist = Object.entries(s.scene_distribution || {}).map(([k,v]) => `${k}:${v}`).join(', ') || '初始';
+    const card = document.createElement('div');
+    card.className = 'slot-card' + (s.active_specialist ? ' promoted' : '');
+    card.innerHTML = `
+      <div class="s-top">
+        <b>Skill 槽 #${s.slot_id}</b>
+        <span class="badge ${s.active_specialist?'b-green':'b-purple'}">${s.active_specialist?'特化 ✓ γ='+s.last_gamma:'回退 w_glob'}</span>
+      </div>
+      <div style="color:var(--muted);line-height:1.55">
+        样本引用: <b>${s.buffer_refs}</b> · 晋升 <b>${s.promotions}/${s.attempts}</b><br/>
+        最近整合: <b>${s.last_ms} ms</b> (${s.last_reason})<br/>
+        语种/场景: <span style="color:#cfe0ff">${dist}</span>
+      </div>
+    `;
+    sg.appendChild(card);
+  }
+  const tb = document.getElementById('live-log-body');
+  tb.innerHTML = '';
+  for (const r of [...logs].reverse()) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${r.turn_id}</td>
+      <td>${escapeHtml((r.utterance||'').slice(0, 26))}</td>
+      <td><span class="pill ${r.trigger?'b-red':'b-green'}">${r.trigger?'打断':'保持'}</span></td>
+      <td>${r.gate_score} / ${r.z0_zeroshot}</td>
+      <td>#${r.slot_id}</td>
+      <td>${r.feedback==null?'待反馈':(r.feedback?'y=1':'y=0')}</td>
+    `;
+    tb.appendChild(tr);
+  }
+}
+
+function startMic(inputId, autoSubmitInterrupt) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    alert('当前浏览器不支持 Web Speech 语音识别（推荐用 Chrome / Edge 打开 http://127.0.0.1:8765），也可直接打字回车交互！');
+    return;
+  }
+  const rec = new SR();
+  rec.lang = 'zh-CN';
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+  const btn = document.getElementById('btn-mic-int');
+  if (autoSubmitInterrupt && btn) btn.textContent = '🔴 聆听中...';
+  rec.onresult = (ev) => {
+    const text = ev.results[0][0].transcript;
+    document.getElementById(inputId).value = text;
+    if (autoSubmitInterrupt) liveInterrupt();
+  };
+  rec.onend = () => { if (autoSubmitInterrupt && btn) btn.textContent = '🎤 说话打断'; };
+  rec.onerror = (e) => {
+    if (autoSubmitInterrupt && btn) btn.textContent = '🎤 说话打断';
+    alert('麦克风识别提示: ' + e.error);
+  };
+  rec.start();
+}
+
+window.addEventListener('resize', () => {
+  if (curCase && !document.getElementById('tab1').classList.contains('hidden')) drawDuplexCanvas();
+  if (sbState && !document.getElementById('tab2').classList.contains('hidden')) drawSandboxCanvas();
+});
+
+init();
+</script>
+</body>
+</html>
