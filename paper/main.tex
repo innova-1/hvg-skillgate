@@ -474,17 +474,20 @@ To verify whether learned adaptive fusion and unsupervised routing truly reflect
 \centering
 \caption{\textbf{Mechanism \& simplification audit summary (\texttt{S41}--\texttt{S43}).} Comparing original block-ordered streams vs.\ fully shuffled single-input replays (\texttt{Shuffled\_NoEMA}) and fixed $50/50$ equal-weight fusion (\texttt{FixedAvg\_GF}).}
 \label{tab:mech_audit}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{llllp{5.0cm}}
+\footnotesize
+\begin{tabular}{p{2.5cm}p{2.0cm}p{3.3cm}p{3.3cm}p{3.5cm}}
 \toprule
 Benchmark & \texttt{NoEMA} Purity & Original Block Order & \texttt{Shuffled\_NoEMA} (i.i.d.) & Simplification Verdict \\
 \midrule
 \textsc{ASB-8way} (\texttt{S41}) & $20.9\% / 21.7\%$ (was $48\% / 54\%$) & \texttt{LastRisk} ($70.9\%/72.2\%$) beats \textsc{Tri-Stack} by $+12\,\text{pp}$ ($R=70$) & \textbf{\texttt{Global} wins} ($63.1\%/65.1\%$); \textsc{Tri-Stack} $-1.26/-1.89\,\text{pp}$ & \textbf{Retract semantic discovery on \textsc{ASB-8way}:} temporal-continuity artifact. \\
+\addlinespace[3pt]
 \textsc{AgentDojo} (\texttt{S42}) & $52.6\%$ ($35.8\%$ w/ EMA) & \texttt{Global} leads NLL \& AUROC & \textbf{\texttt{Global} wins} vs.\ Flat, \texttt{FixedAvg}, \textsc{Tri-Stack} & \textbf{Use plain \texttt{Global}} on Share-Zone \textsc{AgentDojo}. \\
+\addlinespace[3pt]
 \textsc{Medical} $K=2,16$ \& LODO (\texttt{S42}) & \textbf{$99.3\%\text{--}99.8\%$} ($46\%$ w/ EMA!) & \textbf{\textsc{Tri-Stack} leads all 4 minimax stats} (Worst Top-1 Reg.\ $1.07$ vs.\ $2.65\,\text{pp}$ \texttt{FixedAvg}) & \textbf{\texttt{FixedAvg\_GF} wins} (NLL $0.368$ vs.\ $0.377$; Worst Top-1 Reg.\ $0.37$ vs.\ $0.82\,\text{pp}$) & \textbf{Genuine visual routing;} \textsc{Tri-Stack} wins under non-stationary block shifts, \texttt{FixedAvg} wins on i.i.d.\ streams. \\
+\addlinespace[3pt]
 \textsc{Audio} \texttt{S20b} (\texttt{S43}) & $88.70\%$ ($88.62\%$ 2-ns floor) & \texttt{FixedAvg\_active} ($82.01\%$) $=$ \texttt{S20b} ($82.01\%$); \texttt{NoGate} $82.49\%$ & BA vs.\ Global crosses $0$; FPR $-0.89\,\text{pp}$; all 24 contrasts vs.\ \texttt{FixedAvg}/\texttt{NoGate} cross $0$ & \textbf{Accept Audio simplification;} verified multimodal anchor: Acoustic $54.1\%$ + LLM $78.9\%$ $\to$ Joint $80.0\%$ ($-4.58\,\text{pp}$ FPR). \\
 \bottomrule
-\end{tabular}}
+\end{tabular}
 \end{table}
 
 Table~\ref{tab:mech_audit} establishes three candid, high-impact conclusions:
