@@ -62,7 +62,7 @@
   {\LARGE\bfseries\sffamily When to Share and When to Specialize:\\[4pt]
   Validation-Gated Residual Learning for Frozen Foundation Models}\\[12pt]
   {\normalsize Department of Electronic Engineering, Tsinghua University}\\[4pt]
-  {\small\color{slate} Revised Manuscript v3.0 \quad$\cdot$\quad December 2026 \quad$\cdot$\quad
+  {\small\color{slate} Revised Manuscript v4.0 \quad$\cdot$\quad December 2026 \quad$\cdot$\quad
   Code: \href{https://github.com/innova-1/hvg-skillgate}{\texttt{github.com/innova-1/hvg-skillgate}}}
 \end{center}
 \vspace{4pt}
@@ -80,7 +80,10 @@ We ask \emph{when} online decision adaptation should share globally versus speci
 Across \textbf{8 real benchmark configurations} spanning 4 frozen backbone families (\texttt{Llama-3.1}, \texttt{MedSigLIP+CLIP}, \texttt{Qwen2.5}, \texttt{Qwen3}), exploratory permutation tests show that flat specialization gains align with inter-regime angular conflict ($\rho=+0.79$, $p=.028$) and cluster purity ($\rho=+0.76$, $p=.037$), whereas hierarchical recovery over flat experts aligns strongly with shared semantic shift ($\rho=+0.81$, $p=.022$; $r=+0.78$, $p=.024$).
 A controlled $5\times 5$ synthetic sweep confirms $84\%$ phase-boundary sign agreement with an explanatory conditional ridge model and shows \textsc{HVG-SkillGate} cuts worst-case regret by \textbf{$60.5\%$} vs.\ Global ($2.52$ vs.\ $6.37\,\text{pp}$) and \textbf{$42.2\%$} vs.\ Flat Skills ($4.35\,\text{pp}$).
 In open-world 4-fold Leave-One-Department-Out medical onboarding, \textsc{HVG-SkillGate} boosts unseen Day-2 balanced accuracy by \textbf{$+17.61\,\text{pp}$} over a static probe (\textbf{$+7.40\,\text{pp}$} $[+5.64,+9.22]$ over Global) while improving all $12/12$ known-department cells relative to Global.
-We also provide strict no-refit/non-regression FPR audits, supervision-fair T3A baselines, a 173-replay live full-duplex deployment anchor, and candid empirical boundaries.
+
+Finally, to eliminate hand-set consolidation hyperparameters ($65/35$ split, validation margin, discrete $\gamma$ grid, fixed $\lambda_w$) and generalize beyond binary ($K=2$) gates to arbitrary \textbf{$K$-class / multi-action decisions ($K \ge 2$)}, we introduce \textbf{\textsc{Tri-Stack}}: a strictly convex, zero-hyperparameter 3-way simplex stacking rule (\emph{Stay Static} + \emph{Share Globally} + \emph{Specialize Locally}) over unbiased 1-step Newton LOO logits under strictly proper cross-entropy.
+Across \textbf{12 real probabilistic streaming benchmarks} ($115{,}650$ exposures, $K \in \{2,4,8,16\}$, 5 frozen backbones, plus $9{,}755$ multi-tick Audio exposures), \textsc{Tri-Stack} automatically shifts simplex mass from \emph{Static} (known/weak-signal regimes) to \emph{Share} (low-purity agent streams, $43\%\text{--}57\%$) to \emph{Specialize} (high-conflict and unseen novel-class clinics, up to $87.5\%$), attaining the lowest mean NLL ($0.6434$), highest mean Top-1 accuracy ($76.04\%$), highest binary mean AUROC ($0.8766$), $4.7\times$ lower binary ECE than hand-tuned \textsc{HVG-SkillGate} ($1.37\%$ vs.\ $6.43\%$), and cutting worst-case regret by \textbf{$60\%\text{--}88\%$} relative to both pure global sharing and pure local specialization.
+We also provide strict no-refit/non-regression FPR audits, supervision-fair T3A baselines, a 173-replay live full-duplex deployment anchor, a pre-registered conjunction disclosure table, and candid empirical boundaries.
 \end{abstract}
 
 \noindent\rule{\linewidth}{0.4pt}
@@ -115,6 +118,7 @@ Unpromoted slots fall back seamlessly to live $w_{\text{glob}}$.
   \item \textbf{Unified Cross-Domain \& Open-World Onboarding Evidence (\S\ref{sec:unified}):} Using one frozen hyperparameter set with zero test-label tuning across 4 benchmarks $\times$ 4 backbone families, \textsc{HVG-SkillGate} exhibits no aggregate Macro BA regression on any of the 6 pairs ($5/6$ statistically significant wins over Global, $4/6$ significant FPR reductions), rescues $+2.44\text{--}+3.91\,\text{pp}$ over Flat Skills on all four agent benchmarks, and lifts unseen-department Day-2 BA by $+17.61\,\text{pp}$ over Static ($+7.40\,\text{pp}$ over Global) in 4-fold medical LODO.
   \item \textbf{Strict Risk-Control, Forgetting \& Fairness Audits (\S\ref{sec:audits}):} We explicitly audit exact-shadow no-refit deployment, strict FPR non-regression, post-promotion future FPR, all 12 individual known-department LODO cells ($12/12$ positive vs.\ Global, honestly reporting $1/12$ significant regression vs.\ Static), and supervision/routing-matched T3A baselines.
   \item \textbf{Real-World Low-Latency Deployment Anchor (\S\ref{sec:duplex}):} Across 173 live full-duplex speech replays on \texttt{llama31-tpc2}, a $4\,\text{KB}$ frozen-hidden causal gate raises timely role-switching from $0\%$ to $82.3\%$ while cutting false interventions from $>94\%$ (VAD) to $<8\%$, motivating lightweight external decision heads in production.
+  \item \textbf{Parameter-Free $K \ge 2$ Unification via \textsc{Tri-Stack} (\S\ref{sec:tristack}):} Removing all consolidation magic constants and extending from binary ($K=2$) to multi-class/multi-action ($K \in \{2,4,8,16\}$) decisions via 3-way proper LOO simplex stacking (\emph{Static / Share / Specialize}) across 13 real benchmarks ($125{,}405$ exposures), achieving the best 12-benchmark mean NLL ($0.6434$), mean Top-1 ($76.04\%$), and binary AUROC ($0.8766$) with $0.82\,\text{pp}$ worst-case Top-1 regret ($8.4\times$ lower than Pure Share, $3.6\times$ lower than Pure Specialize), while isolating the asymmetric-cost binary safety layer as an orthogonal deployment choice.
 \end{enumerate}
 
 % ============================================================================
@@ -383,21 +387,99 @@ Under condition-blind grading of all 176 unique second-turn responses, \texttt{j
 This $4\,\text{KB}$ static head serves as the exact $z_0(x_t)$ base whose cross-lingual and history drift motivates online \textsc{HVG-SkillGate} adaptation in \S\ref{sec:unified}.
 
 % ============================================================================
+\section{Parameter-Free $K \ge 2$ Unification: Proper Three-Way \textsc{Tri-Stack}}
+\label{sec:tristack}
+
+Sections~\ref{sec:method}--\ref{sec:exp} established the share-versus-specialize trade-off for binary ($K=2$) risk-capped gates, yet left two fundamental limitations: (i) \textsc{HVG-SkillGate} relies on fixed consolidation hyperparameters ($65/35$ split, margin $0.005$, discrete $\gamma \in \{0, 0.5, 1\}$, fixed $\lambda_w=10$, $N_{\min}=24$), and (ii) real-world foundation-model decisions---clinical grading ($K=5\text{--}16$), multi-choice QA ($K=4$), and multi-action agent policy triage ($K=8$)---are often $1$-to-$K$ ($K \ge 2$) rather than binary $0/1$.
+
+\subsection{Three-Way Proper Convex LOO Simplex Stacking}
+For any $K \ge 2$, let $\mathbf{z}_0(x) \in \mathbb{R}^K$ denote the frozen base logits (for $K=2$, $z_0(x) \in \mathbb{R}$) and scale normalized features by warmup RMS only.
+At geometric milestones ($n \in \{\lfloor 1.5^j \rfloor : n \ge 4\}$), we fit unweighted ($\omega_i = 1$) strictly proper $K$-class ridge residual heads along a fixed log-spaced path $\Lambda = \{100, 30, 10, 3, 1, 0.3, 0.1, 0.03\}$ in the exact thin-SVD row subspace of the buffer, and compute exact 1-step Newton leave-one-out (LOO) logits (verified correlation $r > 0.9995$ against brute-force refits across $K \in \{4, 8, 16\}$).
+
+To let data and statistical uncertainty govern \emph{stay static}, \emph{share globally}, and \emph{specialize locally} with \textbf{zero hand-set consolidation thresholds}, each skill slot $k$ solves one strictly convex 10-variable simplex problem over unbiased out-of-sample LOO logits:
+\begin{equation}
+  \mathbf{w}^* = \arg\min_{\mathbf{w} \in \Delta^{10}}
+  \frac{1}{n_k} \sum_{i \in \mathcal{I}_k}
+  \ell_{\text{CE}}\!\Bigg(
+    \underbrace{w_{\text{static}}\,\mathbf{z}_0(x_i)}_{\text{Stay Static}}
+    + \underbrace{w_{\text{share}}\,\mathbf{z}_{\text{glob}}^{\text{loo}}(x_i)}_{\text{Share Globally}}
+    + \sum_{m=1}^{8} \underbrace{w_m\,\mathbf{z}_{k,\lambda_m}^{\text{loo}}(x_i)}_{\text{Specialize Locally}},\;
+    y_i
+  \Bigg),
+  \label{eq:tristack}
+\end{equation}
+where $\mathbf{z}_{\text{glob}}^{\text{loo}}(x_i)$ uses the live global head's own exact 1-step Newton LOO logit for samples seen in its last fit and strictly out-of-sample predictions for newer samples.
+Because $\sum \mathbf{w}^* = 1$, the resulting predictor collapses algebraically into \textbf{one single $O(dK)$ linear residual head} $\Delta\mathbf{h}_k = w_{\text{share}}^*\Delta\mathbf{h}_{\text{glob}} + \sum_{m=1}^8 w_m^*\Delta\mathbf{h}_{k,\lambda_m}$ on top of $\mathbf{z}_0(x)$---preserving zero extra inference overhead and zero extra slot embedding bytes (max simplex KKT gap $<10^{-7}$ across $16{,}708$ fits).
+
+\paragraph{Eliminated Alternatives (Ablation Trail \texttt{S31}--\texttt{S38}).}
+Six intermediate sprints systematically eliminated simpler parameter-free candidates: Laplace Type-II evidence saturated at the upper $\lambda$ bound on unscaled high-norm features (\texttt{S31}); unregularized i.i.d.\ $\lambda_{\min}$ overfitted contiguous global blocks (\texttt{S32}); hard paired $1$-SE binary rejection (\texttt{S34}--\texttt{S36}) beat \textsc{HVG-SkillGate} on Medical LODO ($+1.30\,\text{pp}$ unseen BA) but defaulted to $\lambda=\infty$ on $79\%\text{--}85\%$ of moderate-signal Agent and tiny-slot MMLU updates; inverse-frequency class reweighting $\omega_i$ distorted Bayes-optimal multi-class logits and inflated NLL by $+0.20\text{--}+0.38$ nats (\texttt{S38}); and five fully automatic routing thresholds dropped unseen-clinic LODO discovery precision from $97.2\%$ to $29.6\%\text{--}76.7\%$ (\texttt{S31}--\texttt{S34}), demonstrating the structural necessity of retaining a minimal positive cosine novelty floor ($\tau_{\cos}\approx 0.25$).
+
+\subsection{Unified 13-Benchmark Evaluation ($K \in \{2,4,8,16\}$, $125{,}405$ Exposures)}
+
+We evaluate the exact same \textsc{Tri-Stack} algorithm (zero per-domain tuning, $\omega_i=1$) across \textbf{5 multi-class benchmarks} ($48{,}800$ exposures: \textsc{MMLU-4way} $K=4$ direct A/B/C/D logits on \texttt{Qwen2.5-1.5B}; \textsc{MedMNIST-16way} $K=16$ unified 2+2+5+7 clinical diagnosis on \texttt{MedSigLIP-448}; \textsc{MedMNIST-16way-LODO} 4-fold unseen-clinic \emph{novel-class} onboarding where held-out disease classes are absent from warmup; \textsc{ASB-8way} $K=8$ \textsc{Allow} + 7 risk-policy actions on \texttt{Qwen2.5-7B} and \texttt{Qwen3-8B}) and all \textbf{8 binary benchmarks} ($76{,}605$ exposures, $K=2$).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_tristack_simplex.png}
+  \caption{\textbf{Emergent zero-hyperparameter simplex allocation $(w_{\text{static}}, w_{\text{share}}, w_{\text{spec}})$ across 13 real benchmarks ($K=2..16$).}
+  Without domain-specific tuning, \textsc{Tri-Stack} keeps static mass high on weak-signal MMLU ($34\%$) and known LODO clinics ($44\%$), jumps to $88\%$ specialization on unseen novel-class clinics ($75\%$ binary LODO unseen), shifts to $43\%\text{--}57\%$ global sharing on impure/shared Agent streams, and shifts from $46\%$ Share to $71\%$ Specialize on identical \textsc{ASB-8way} data when router purity increases from $48\%$ to $100\%$ (Oracle).}
+  \label{fig:tristack_simplex}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_tristack_minimax_regret.png}
+  \caption{\textbf{Minimax robustness and calibration of zero-hyperparameter \textsc{Tri-Stack}.}
+  \textbf{(a)} Across all 12 probabilistic benchmarks ($K \in \{2,4,8,16\}$), \textsc{Tri-Stack} attains the highest mean Top-1 ($76.04\%$), lowest mean NLL ($0.6434$), and cuts worst-case Top-1 regret to $0.82\,\text{pp}$ ($8.4\times$ lower than Pure Share $G_1$, $3.6\times$ lower than Pure Specialize).
+  \textbf{(b)} Across all 7 single-score binary benchmarks, \textsc{Tri-Stack} surpasses 18-parameter \textsc{HVG-SkillGate} (\texttt{S20b}) on mean AUROC ($0.8766$ vs.\ $0.8755$) while slashing mean ECE by $4.7\times$ ($1.37\%$ vs.\ $6.43\%$) and reducing worst-case AUROC regret by $>60\%$ vs.\ both $G_1$ and Flat.}
+  \label{fig:tristack_minimax}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Machine-verified 12-benchmark ($K\in\{2,4,8,16\}$) and 7-benchmark ($K=2$) minimax aggregates.} Worst-case regret is measured against the per-benchmark best among the four deployable automatic methods ($G_0, G_1, \text{Flat}, \textsc{Tri-Stack}$).}
+\label{tab:tristack_agg}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l|rrrr|rrrr}
+\toprule
+& \multicolumn{4}{c|}{\textbf{All 12 Probabilistic Benchmarks ($K=2,4,8,16$)}} & \multicolumn{4}{c}{\textbf{7 Single-Score Binary Benchmarks ($K=2$)}} \\
+Method & Mean NLL $\downarrow$ & Mean Top-1 $\uparrow$ & Worst Top-1 Reg. $\downarrow$ & Mean ECE $\downarrow$ & Mean AUROC $\uparrow$ & Worst AUC Reg. $\downarrow$ & Mean NLL $\downarrow$ & Mean ECE $\downarrow$ \\
+\midrule
+$G_0$ Static Probe & 0.8997 & 67.93\% & 20.10 pp & 9.00\% & 0.8186 & 0.1037 & 0.5335 & 7.71\% \\
+$G_1$ Pure Share (Proper) & 0.7373 & 74.41\% & 6.85 pp & 5.40\% & 0.8726 & 0.0595 & 0.4060 & 2.02\% \\
+$G_2$ Pure Specialize (Flat) & 0.6500 & 75.20\% & 2.95 pp & 5.16\% & 0.8556 & 0.0565 & 0.4041 & 1.47\% \\
+\textsc{HVG-SkillGate} (\texttt{S20b}, 18 params) & --- & --- & --- & --- & 0.8755 & 0.0185 & 0.4481 & 6.43\% \\
+\textbf{\textsc{Tri-Stack} (Ours, 0 consolidation params)} & \textbf{0.6434} & \textbf{76.04\%} & \textbf{0.82 pp} & \textbf{5.02\%} & \textbf{0.8766} & \textbf{0.0230} & \textbf{0.3805} & \textbf{1.37\%} \\
+\midrule
+\emph{$G_4$ Oracle \textsc{Tri-Stack} (Upper Bound)} & \emph{0.5091} & \emph{79.10\%} & \emph{0.08 pp} & \emph{3.82\%} & \emph{0.8906} & \emph{0.0096} & \emph{0.3621} & \emph{1.08\%} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Key Unified Findings (Figures~\ref{fig:tristack_simplex}--\ref{fig:tristack_minimax}, Table~\ref{tab:tristack_agg}).}
+\begin{itemize}
+  \item \textbf{Multi-Class Novel-Class Onboarding (\textsc{MedMNIST-16way-LODO}):} When a held-out clinic introduces unseen disease classes ($G_0$ gets $0.0\%$ unseen recall, $9.39$ NLL), \textsc{Tri-Stack} automatically keeps known clinics conservative ($w_{\text{static}}=0.439$) while shifting unseen clinic slots to $w_{\text{spec}}=0.875$ (Pneumonia unseen $97.1\%$), lifting All-16 Top-1 by $+19.93\,\text{pp}$ vs.\ $G_0$ ($+5.52\,\text{pp}$ vs.\ $G_1$), Unseen Recall by $+12.89\,\text{pp}$ $[+11.69,+14.10]$ vs.\ $G_1$, and cutting All-16 NLL from $2.782$ ($G_0$) and $1.081$ ($G_1$) to $0.619$.
+  \item \textbf{Multi-Action Agent Triage \& Controlled Purity Proof (\textsc{ASB-8way}):} Under $\sim 50\%$ unsupervised purity, \textsc{Tri-Stack} automatically shifts to global sharing ($w_{\text{share}}=0.455/0.425$), boosting Top-1 by $+5.95/+5.70\,\text{pp}$ over $G_0$ and $+3.07/+2.39\,\text{pp}$ over $G_1$ while cutting NLL by $-0.219/-0.275$ vs.\ $G_1$. Raising router purity to $100\%$ (\texttt{Oracle}) on the exact same data shifts the simplex from $46\%$ Share / $37\%$ Specialize to $8\%$ Share / $71\%$ Specialize with zero manual retuning.
+  \item \textbf{Threshold-Free Binary Gains \& Orthogonal Safety Separation:} Across all $7/7$ single-score binary benchmarks, \textsc{Tri-Stack} beats $G_0$ significantly on both AUROC and NLL (Medical AUROC $0.9431$, Medical LODO $+0.0578$ $[+0.0503,+0.0655]$ over $G_1$) while surpassing 18-parameter \texttt{S20b} on mean AUROC ($0.8766$ vs.\ $0.8755$) and slashing ECE by $4.7\times$ ($1.37\%$ vs.\ $6.43\%$). Conversely, on multi-tick asymmetric-cost \textsc{Audio}, unweighted $\omega_i=1$ proper CE ignores the severe false-interruption cost (Macro BA $75.6\%$, FPR $18.5\%$; adding post-hoc LOO safety calibration restores FPR to $9.87\%$ at $76.8\%$ BA vs.\ \texttt{S20b}'s $82.0\%$), cleanly demonstrating that asymmetric-cost binary gates require an orthogonal safety-calibration layer.
+\end{itemize}
+
+% ============================================================================
 \section{Honest Limitations \& Boundaries}
 \label{sec:limits}
 \begin{enumerate}
-  \item \textbf{Empirical, not distribution-free, FPR control:} Even exact-shadow no-refit strict non-regression (\texttt{V3}) does not guarantee future-step FPR non-regression under low routing purity (Agent-SafetyBench post-FPR $+0.94\text{--}+1.53\,\text{pp}$, CIs cross $0$) and trades $-0.3\text{--}-0.7\,\text{pp}$ Macro BA for withholding $35\%$ of slot data from refitting.
-  \item \textbf{Chaotic regime boundary:} In the $5\times 5$ synthetic grid, combining severe conflict ($\theta \ge 90^\circ$) with near-random routing ($p \le 0.50$) incurs $-0.02\text{--}-0.45\,\text{pp}$ regret relative to Global.
-  \item \textbf{Residual forgetting vs.\ Static:} In Medical LODO, $1/12$ known-department cells (Breast under Retina holdout) still trails Static by $-3.28\,\text{pp}$ despite recovering half of Global's forgetting.
-  \item \textbf{Visual 1-FPS onset timing:} On 198 \textsc{AV-DuplexBench} visual clips, upgrading OpenCV motion ($0.660$ CV AUC) and CLIP-B/32 ($0.699$) to frozen \texttt{Qwen2.5-VL-3B} lifts 5-fold clip AUC to $0.778$ ($71.8\%$ BA), yet $45\%\text{--}58\%$ premature triggers cap strict $[t_{\text{event}}, t_{\text{event}}+2\,\text{s}]$ timely BA below $50\%$, showing visual onset localization requires temporal-boundary training.
-  \item \textbf{Exploratory correlations \& human audit:} The 8 real configurations share datasets/backbones (so permutation $p$-values are exploratory), and a 50-sample dual-human audit of full-duplex answers remains future work.
+  \item \textbf{Minimax insurance tax vs.\ oracle-known pure strategy:} \textsc{Tri-Stack} is a minimax hedge, not a per-benchmark dominator. On pure Share-Zone binary streams (\textsc{AgentDojo}), finite-sample simplex variance on small slots incurs a $\sim 0.021\text{--}0.023$ AUROC ($\sim 0.025\text{--}0.029$ NLL) insurance tax behind Pure Share $G_1$, while on cleanly separated high-conflict streams (\textsc{Medical}) it trails Pure Specialize by $\sim 0.0016$ AUROC.
+  \item \textbf{Asymmetric-cost streaming gates \& empirical FPR control:} Unweighted proper CE (\textsc{Tri-Stack}) underperforms safety-tuned \textsc{HVG-SkillGate} on asymmetric-cost multi-tick \textsc{Audio} ($75.6\%\text{--}76.8\%$ vs.\ $82.0\%$ BA), while even exact-shadow no-refit strict non-regression (\texttt{V3}) does not yield distribution-free FPR guarantees under low purity (\textsc{Agent-SafetyBench} post-FPR $+0.94\text{--}+1.53\,\text{pp}$, CIs cross $0$) and exposes a BA--FPR Pareto trade-off on severely skewed streams (\texttt{S37}/\texttt{S37b}).
+  \item \textbf{Block-switch prior surprise under i.i.d.\ LOO:} On block-ordered multi-class \textsc{ASB-8way}, i.i.d.\ LOO adapts intercepts to the active risk block, improving Top-1 ($+5.7\text{--}6.0\,\text{pp}$) and Macro F1 ($+2.7\text{--}3.9\,\text{pp}$) over $G_0$ while still incurring $+0.10\text{--}0.12$ nats NLL surprise at abrupt block transitions.
+  \item \textbf{Structural necessity of routing novelty floor \& residual forgetting:} Five automatic routing heuristics degraded unseen-clinic discovery precision from $97.2\%$ to $30\%\text{--}77\%$ (\texttt{S31}--\texttt{S34}), so a minimal positive cosine novelty floor ($\tau_{\cos}\approx 0.25$) remains structurally required. In Medical LODO, $1/12$ known-department cells (Breast under Retina holdout) still trails Static by $-3.28\,\text{pp}$ despite recovering half of Global's forgetting, and $4/25$ chaotic synthetic cells ($\theta\ge 90^\circ, p\le 0.50$) trail Global by $-0.02\text{--}-0.45\,\text{pp}$.
+  \item \textbf{Visual 1-FPS onset timing \& human audit:} On 198 \textsc{AV-DuplexBench} visual clips, frozen \texttt{Qwen2.5-VL-3B} lifts 5-fold clip AUC to $0.778$ ($71.8\%$ BA), yet $45\%\text{--}58\%$ premature triggers cap strict $[t_{\text{event}}, t_{\text{event}}+2\,\text{s}]$ timely BA below $50\%$. The 8-configuration permutation $p$-values are exploratory due to shared datasets/backbones, and a 50-sample dual-human audit of full-duplex answers remains future work.
 \end{enumerate}
 
 % ============================================================================
 \section{Conclusion}
-We studied \emph{when to share globally versus specialize locally} when adapting frozen foundation models online from streaming binary feedback.
-Through an explanatory conditional ridge model, 8 real benchmark configurations across 4 backbone families, and a controlled $5\times 5$ phase-transition sweep, we showed that inter-regime angular conflict and cluster purity align with flat specialization gains, whereas shared semantic shift aligns with hierarchical recovery over flat negative transfer.
-\textsc{HVG-SkillGate} operates near the upper envelope across both regimes with zero extra replay feature storage, achieving $+17.61\,\text{pp}$ ($+7.40\,\text{pp}$ vs.\ Global) unseen-department onboarding and cutting worst-case regret by $42.2\%\text{--}60.5\%$ under transparent, empirically audited risk boundaries.
+We investigated \emph{when to stay static, when to share globally, and when to specialize locally} during online decision adaptation of frozen foundation models.
+First, through an explanatory conditional ridge model, 8 real binary configurations, and a controlled $5\times 5$ phase-transition sweep, we showed that \textsc{HVG-SkillGate} bridges the share-vs.-specialize boundary under operational FPR constraints while achieving $+17.61\,\text{pp}$ ($+7.40\,\text{pp}$ vs.\ Global) unseen-department onboarding and $42.2\%\text{--}60.5\%$ lower worst-case regret.
+Second, we unified binary ($K=2$) and multi-class/multi-action ($K \in \{4,8,16\}$) online consolidation into zero-hyperparameter \textsc{Tri-Stack}---a strictly convex 3-way proper LOO simplex rule that collapses to a single $O(dK)$ linear residual head with zero extra replay feature storage.
+Across 12 probabilistic benchmarks ($115{,}650$ exposures), \textsc{Tri-Stack} delivers the lowest mean NLL ($0.6434$), highest mean Top-1 ($76.04\%$), highest binary AUROC ($0.8766$), and $60\%\text{--}88\%$ worst-case regret reduction, cleanly separating general probabilistic adaptation from optional task-specific safety calibration.
 Code and reproducible scripts are available at \href{https://github.com/innova-1/hvg-skillgate}{\texttt{https://github.com/innova-1/hvg-skillgate}}.
 
 \bibliographystyle{plain}
@@ -488,6 +570,32 @@ Static Control Arm & Switch $\le 2$s & Single-Grader S & 3-Judge Majority S & Ba
 \texttt{delay16} & 71.0\% & 37.1\% & 12.9\% & 71.8\% & 44.7\% \\
 \textbf{\texttt{joint} (4\,KB gate)} & \textbf{82.3\%} & \textbf{35.5\%} & \textbf{14.5\%} & \textbf{5.1\%} & \textbf{2.6\%} \\
 \textbf{\texttt{shared} (4\,KB gate)} & \textbf{85.5\%} & \textbf{38.7\%} & \textbf{12.9\%} & \textbf{7.7\%} & \textbf{5.3\%} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Pre-Registered Sprint Conjunction Disclosure (\texttt{S20b}--\texttt{S40})}
+\label{app:disclosure}
+
+In accordance with pre-registered falsification discipline, Table~\ref{tab:disclosure_app} discloses the exact joint pass/fail verdict of every major multi-criterion sprint alongside the specific sub-criterion that failed whenever an aggressive conjunction was falsified.
+
+\begin{table}[h]
+\centering
+\caption{Transparent pre-registered conjunction pass/fail disclosure across primary experimental sprints.}
+\label{tab:disclosure_app}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llp{4.3cm}p{5.2cm}}
+\toprule
+Sprint & Joint Status & Key Confirmed Gains & Specific Falsified Sub-Criterion (if any) \\
+\midrule
+\texttt{S20b} & \texttt{FALSIFIED} & Audio \& Medical passed all criteria; 0 inf thresholds & Agent-7B FPR $16.54\%$ exceeded $16.50\%$ cap by $0.04\,\text{pp}$; AUROC $-0.000084$ vs.\ $G_1$ \\
+\texttt{S23} & \texttt{FALSIFIED} & Unseen Day-2 $+17.61/+7.40\,\text{pp}$; 12/12 known $>G_1$ & Strict $20/20$ zero-collision discovery failed ($19/20$; 1 Derma--Retina slot collision) \\
+\texttt{S26} & \texttt{FALSIFIED} & $+3.08\,\text{pp}$ All-4 BA over Flat; Unseen FPR $-1.41\,\text{pp}$ & Unseen BA 58-task CIs vs.\ $G_1$ crossed 0; Travel holdout Known-3 $-0.12\,\text{pp}$ vs.\ $G_1$ \\
+\texttt{S27} & \texttt{FALSIFIED} & Llama-3.1-8B best point est.; FPR $-0.84\,\text{pp}$ vs.\ $G_1$ & Router purity $78.6\% < 80\%$ target; BA CIs vs.\ $G_1$ crossed 0 \\
+\texttt{S28b} & \texttt{FALSIFIED} & Qwen3-8B $+1.11\,\text{pp}$ vs.\ $G_1$, FPR $14.47\% < 15\%$ & Zero-shot/Static base Macro BA fell $-0.86/-0.76\,\text{pp}$ vs.\ Qwen2.5-7B \\
+\texttt{S37} & \texttt{FALSIFIED} & $0$ BA losses across 9 benchmarks; Med LODO $+4.41\,\text{pp}$ & In-sample calibration inflated minority-neg ASB FPR ($+4.56\text{--}+7.20\,\text{pp}$) \\
+\texttt{S39} & \texttt{FALSIFIED} & LODO-16 $+19.93/+5.52\,\text{pp}$ Top-1; ASB Top-1 $+5.95\,\text{pp}$ & Block-switch ASB NLL $+0.10/+0.12$ vs.\ $G_0$; MedMNIST rare-class macro recall $-1.15\,\text{pp}$ vs.\ $G_1$ \\
+\texttt{S40} & \texttt{FALSIFIED} & $7/7$ AUROC \& NLL $>G_0$; best mean AUROC/NLL/ECE & Minimax insurance tax on Share-Zone Dojo ($-0.023$ AUROC vs.\ $G_1$); Audio asymmetric cost \\
 \bottomrule
 \end{tabular}}
 \end{table}

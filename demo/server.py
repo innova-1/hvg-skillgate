@@ -6,7 +6,7 @@ Serves:
   - Tab 2: Live Self-Evolving G2_hier_safe_clipped Skill Bank Sandbox over real 4-scenario audio streams
 
 Run:
-  python -B -X utf8 ./duplex_demo/server.py --port 8765
+  python -B -X utf8 demo/server.py --port 8765
 """
 from __future__ import annotations
 
@@ -62,7 +62,11 @@ def _safe_float(v: Any, default: float = 0.0) -> float:
 
 
 def load_replay_studio_data() -> Tuple[List[Dict[str, Any]], Dict[str, Dict[str, Any]]]:
-    """Load all 173 verified live replays, ticks, Q1/Q2 metadata, and S13/S22 blind grades."""
+    """Load all 173 verified live replays, ticks, Q1/Q2 metadata, and S13/S22 blind grades.
+    Returns empty lists if optional private replay logs are not present in a public clone.
+    """
+    if not (ROOT / "av.jsonl").exists() or not (ROOT / "runs/S07b-gpu-finish-early83/merged_early_173_replay.jsonl").exists():
+        return [], {}
     av_meta: Dict[str, Dict[str, Any]] = {}
     with (ROOT / "av.jsonl").open(encoding="utf-8") as f:
         for line in f:
@@ -270,6 +274,35 @@ class LiveSkillSandbox:
             "zh_clean": "deploy_zh_clean.jsonl",
         }
         out: Dict[str, List[Dict[str, Any]]] = {}
+        missing_any = any(not (ROOT / fn).exists() for fn in files.values())
+        if missing_any:
+            # Built-in deterministic synthetic 4-scenario fallback so public GitHub clones run out-of-the-box
+            rng_np = np.random.default_rng(1227)
+            centers = {
+                "av_early": np.array([1.8, 1.2, 0.4, 1.5, 1.0, 0.2, 0.1, 0.0, 0.3, 0.2, 0.1, 0.4, 0.8, 0.0, 0.0, 0.5]),
+                "sw_clean": np.array([-1.4, -0.8, 0.5, -1.1, -0.7, 1.2, 0.9, 0.6, 0.6, 0.4, 0.3, 0.5, 0.7, 0.2, 0.1, 0.4]),
+                "sw_history": np.array([0.2, 0.1, 0.9, -0.4, -0.3, -1.4, -1.0, -0.7, 1.4, 1.1, 0.8, 0.9, 0.6, 1.2, 1.0, 0.8]),
+                "zh_clean": np.array([0.4, 0.3, 0.3, 1.6, 1.2, 1.1, 0.8, 0.5, -1.2, -0.9, -0.6, 0.3, 0.9, -0.5, -0.4, 0.6]),
+            }
+            for sc, cen in centers.items():
+                rows = []
+                w_sc = rng_np.normal(scale=0.6, size=16)
+                for idx in range(120):
+                    y = int(idx % 2)
+                    feat = cen + (0.9 if y else -0.9) * w_sc + rng_np.normal(scale=0.55, size=16)
+                    z0 = float(0.6 * (1 if y else -1) + rng_np.normal(scale=0.8))
+                    rows.append({
+                        "id": f"synth_{sc}_{idx:03d}",
+                        "scene": sc,
+                        "y": y,
+                        "z0": z0,
+                        "feat": feat,
+                        "joint_peak": round(z0 + DEPLOY_THRESHOLD, 3),
+                        "acoustic_peak": round(float(feat[5]), 3),
+                        "energy_peak": round(float(feat[8]), 1),
+                    })
+                out[sc] = rows
+            return out
         for scene, fn in files.items():
             rows: List[Dict[str, Any]] = []
             with (ROOT / fn).open(encoding="utf-8") as f:
@@ -395,7 +428,21 @@ class LiveSkillSandbox:
             self.pending_decision: Optional[Dict[str, Any]] = None
             return self._snapshot()
 
-    def _next_item(self, scene: str) -> Dict[str, Any]:
+    def _peek_pending(self, scene: str) -> Dict[str, Any]:
+        """Stage and return the current pending utterance without advancing the cursor until feedback arrives."""
+        if self.pending_sample is None or self.pending_sample.get("scene") != scene:
+            pool = self.scenes[scene]
+            idx = self.cursors[scene] % len(pool)
+            self.pending_sample = pool[idx]
+        return self.pending_sample
+
+    def _next_item(self, scene: str, use_pending: bool = False) -> Dict[str, Any]:
+        if use_pending and self.pending_sample is not None and self.pending_sample.get("scene") == scene:
+            item = self.pending_sample
+            self.pending_sample = None
+            self.cursors[scene] += 1
+            return item
+        self.pending_sample = None
         pool = self.scenes[scene]
         idx = self.cursors[scene] % len(pool)
         self.cursors[scene] += 1
@@ -450,7 +497,9 @@ class LiveSkillSandbox:
     def _run_items(self, scene: str, count: int, override_y: Optional[int]) -> None:
         self.active_scene = scene
         for _ in range(count):
-            item = self._next_item(scene)
+            # When manual feedback arrives (override_y is not None, count == 1), apply it to the
+            # currently displayed pending utterance instead of skipping to a new unseen utterance.
+            item = self._next_item(scene, use_pending=(override_y is not None and count == 1))
             x = item["feat"]
             z0 = item["z0"]
             y = int(override_y) if (override_y is not None and count == 1) else int(item["y"])
@@ -506,10 +555,18 @@ class LiveSkillSandbox:
                     self.curve = self.curve[-250:]
 
     def _snapshot(self) -> Dict[str, Any]:
+        pending = self._peek_pending(self.active_scene)
         return {
             "step_count": self.step_count,
             "active_scene": self.active_scene,
             "scene_labels": SCENE_LABELS,
+            "pending_item": {
+                "id": pending["id"],
+                "scene": pending["scene"],
+                "z0": round(float(pending["z0"]), 3),
+                "joint_peak": pending.get("joint_peak"),
+                "acoustic_peak": pending.get("acoustic_peak"),
+            },
             "metrics": {m: self._metrics_from_counts(c) for m, c in self.counts.items()},
             "gate_state": self.gate.export_state(),
             "curve": self.curve,

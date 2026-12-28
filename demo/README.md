@@ -1,32 +1,45 @@
-# 全双工实时因果门控与分层自演化技能库交互演示（Full-Duplex Demo & `hvg_skill_gate` 插件）
+# Full-Duplex Decision Gate & Continual Skill Bank Interactive Console
 
-## 一键启动（本地纯 CPU / 零 GPU / 零额外 Web 依赖）
+## Quick Launch (CPU-Only / Zero External Web Frameworks)
 
-方式 1（命令行）：
-```powershell
-python -B -X utf8 .\duplex_demo\server.py --port 8765 --open
+Run from the repository root:
+```bash
+python -B -X utf8 demo/server.py --port 8765 --open
 ```
 
-方式 2（Windows 双击）：
-直接双击 [run_demo.bat](file:///./duplex_demo/run_demo.bat)，浏览器会自动打开 `http://127.0.0.1:8765`。
+The browser opens `http://127.0.0.1:8765`.
 
-## 两大交互演示模块
+> **Public Clone Fallback**: In a fresh clone without optional private audio replay logs (`av.jsonl`, `deploy_*.jsonl`, `runs/S07b-gpu-finish-early83/`), Tab 2 (Self-Evolving Skill Bank Sandbox) automatically falls back to a built-in deterministic 4-scenario synthetic stream so you can test routing, slot spawning, manual feedback on the currently staged utterance, and online adaptation immediately.
 
-1. **Tab 1 · 全双工 173/173 实机交互回放实验室**
-   - 直接加载 `S07b + S13 + S22` 全部 **173 条真实 `AV-DuplexBench` 流式推理日志**（真打断 81 / 附和 49 / 背景人声 43）；
-   - 提供一键答辩高光案例（真打断秒切回答 Q2、附和抗 VAD 误触、背景人声抗干扰）；
-   - 实时动画绘制每 160 ms 逐帧 `Joint Gate (4 KB)` vs `Acoustic` vs `Energy/VAD` 门控波形，并排对比 `Natural / VAD / Joint / Shared` 四种策略的实时截断时刻与二轮回复文本，可选开启浏览器语音合成（Web Speech TTS）现场听觉演示打断效果。
-2. **Tab 2 · 在线自演化技能库实时沙盒（`G2_hier_safe_clipped`）**
-   - 后端真实运行独立封装的 [hvg_skill_gate.py](file:///./duplex_demo/hvg_skill_gate.py)（零额外特征字节单拷贝共享存储 + Representer 子空间近端残差整合 + 有界 Split-Conformal `+1` 校准 + 严格因果 65/35 影子 FPR 非退化门控）；
-   - 支持自由切换 4 个真实全双工语音流（`AV_early` / `SW_clean` / `SW_history` / `ZH_clean`）、一键跑完 Day-1 → Day-2 跨场景流，或逐条点击人工反馈（真打断 / 无需打断），实时观看新技能槽诞生、毫秒级整合、晋升/回退状态与准确率曲线。
+## Modules
 
-## 在任意 PyTorch / Hugging Face 模型中复用 `hvg_skill_gate`
+1. **Tab 1 — Full-Duplex 173/173 Replay Studio** *(requires local AV-DuplexBench replay logs)*
+   - Inspects all 173 real `AV-DuplexBench` streaming replays (81 true interruptions / 49 backchannels / 43 background speech) with 160 ms frame-by-frame `Joint Gate (4 KB)` vs. `Acoustic` vs. `VAD` waveforms and blind answer grades (`S13` / `S22`).
+2. **Tab 2 — Online Self-Evolving Skill Bank Sandbox (`HVG-SkillGate`)**
+   - Runs [`hvg_skill_gate/gate.py`](../hvg_skill_gate/gate.py) live (single-copy shared replay store, `0` extra slot embedding bytes, Representer/Cholesky row-space consolidation, bounded conformal calibration, chronological 65/35 shadow guard).
+   - Supports 4-scenario switching, Day-1 → Day-2 automated replay, and manual feedback (`y=1` / `y=0`) applied directly to the currently staged utterance.
+3. **Tab 3 — Live Server-Connected Interactive Duplex Console**
+   - Connects to [`demo/remote_live_engine.py`](remote_live_engine.py) with idempotent `session_id` + `turn_id` feedback deduplication.
 
+## Drop-In Python Usage (Binary `HVG-SkillGate` & Multi-Class `TriStackSkillBank`)
+
+### 1. Zero-Hyperparameter Unified $K \ge 2$ (`TriStackSkillBank`)
+```python
+import numpy as np
+from hvg_skill_gate import TriStackConfig, TriStackSkillBank
+
+mu, sd, rms = TriStackSkillBank.fit_warmup_stats(X_warmup)
+bank = TriStackSkillBank(dim=1536, config=TriStackConfig(num_classes=8), mu=mu, sd=sd, warmup_rms=rms)
+
+dec = bank.predict(x_t, z0_logits_K)  # strictly causal; works for K=2 or K>2
+bank.observe_feedback(x_t, z0_logits_K, y_true_class, dec.slot_id)
+```
+
+### 2. Safety-Capped Binary Gate (`HierarchicalSkillGate`)
 ```python
 from hvg_skill_gate import GateConfig, HierarchicalSkillGate
 
 gate = HierarchicalSkillGate(dim=4096, config=GateConfig(target_fpr=0.10, guard_fpr=0.12))
 dec = gate.predict(hidden_state_tensor, z0=static_head_logit)
-# ... 部署期收到真实反馈 y in {0, 1} 后 ...
 events = gate.observe_feedback(hidden_state_tensor, z0=static_head_logit, y=y, slot_id=dec.slot_id)
 ```

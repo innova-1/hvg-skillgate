@@ -1,0 +1,1154 @@
+{
+  "version": "2.0.0",
+  "total_tristack_exposures": 125405,
+  "aggregate_12_probabilistic_benchmarks": {
+    "G0_static": {
+      "mean_nll": 0.899695,
+      "worst_nll_regret": 2.167382,
+      "mean_top1": 67.9292,
+      "worst_top1_regret_pp": 20.0996,
+      "mean_ece": 9.0031
+    },
+    "G1_global_proper": {
+      "mean_nll": 0.737295,
+      "worst_nll_regret": 0.466779,
+      "mean_top1": 74.4099,
+      "worst_top1_regret_pp": 6.8473,
+      "mean_ece": 5.4005
+    },
+    "G2_flat_proper": {
+      "mean_nll": 0.649994,
+      "worst_nll_regret": 0.065717,
+      "mean_top1": 75.2048,
+      "worst_top1_regret_pp": 2.9474,
+      "mean_ece": 5.163
+    },
+    "G2_tristack": {
+      "mean_nll": 0.643366,
+      "worst_nll_regret": 0.117131,
+      "mean_top1": 76.0414,
+      "worst_top1_regret_pp": 0.8244,
+      "mean_ece": 5.0179
+    },
+    "G4_oracle_tristack": {
+      "mean_nll": 0.509101,
+      "worst_nll_regret": 0.015618,
+      "mean_top1": 79.1039,
+      "worst_top1_regret_pp": 0.0763,
+      "mean_ece": 3.8239
+    }
+  },
+  "aggregate_7_binary_benchmarks": {
+    "G0_static": {
+      "mean_auroc": 0.818625,
+      "worst_auroc_regret": 0.103725,
+      "mean_nll": 0.533547,
+      "worst_nll_regret": 0.220971,
+      "mean_ece": 7.7108
+    },
+    "G1_global_proper": {
+      "mean_auroc": 0.87262,
+      "worst_auroc_regret": 0.059478,
+      "mean_nll": 0.40601,
+      "worst_nll_regret": 0.156726,
+      "mean_ece": 2.017
+    },
+    "G2_flat_proper": {
+      "mean_auroc": 0.855577,
+      "worst_auroc_regret": 0.056471,
+      "mean_nll": 0.404053,
+      "worst_nll_regret": 0.063918,
+      "mean_ece": 1.4694
+    },
+    "G2_tristack": {
+      "mean_auroc": 0.876555,
+      "worst_auroc_regret": 0.022982,
+      "mean_nll": 0.380518,
+      "worst_nll_regret": 0.029161,
+      "mean_ece": 1.368
+    },
+    "G4_oracle_tristack": {
+      "mean_auroc": 0.890582,
+      "worst_auroc_regret": 0.009615,
+      "mean_nll": 0.362123,
+      "worst_nll_regret": 0.010519,
+      "mean_ece": 1.077
+    },
+    "G2_S20b_ref": {
+      "mean_auroc": 0.875549,
+      "worst_auroc_regret": 0.018517,
+      "mean_nll": 0.448091,
+      "worst_nll_regret": 0.107919,
+      "mean_ece": 6.4331
+    }
+  },
+  "s39_multiclass_benchmarks": {
+    "MMLU-4way": {
+      "metrics": {
+        "G0_static": {
+          "macro": 48.112253,
+          "top1": 48.75,
+          "visit2": 50.289289,
+          "nll": 1.224791,
+          "macro_f1": 47.960803,
+          "ece": 18.919277
+        },
+        "G1_global_proper": {
+          "macro": 49.144322,
+          "top1": 50.375,
+          "visit2": 52.471164,
+          "nll": 1.174937,
+          "macro_f1": 49.25322,
+          "ece": 12.429331
+        },
+        "G2_flat_proper": {
+          "macro": 49.2701,
+          "top1": 50.25,
+          "visit2": 52.919996,
+          "nll": 1.212195,
+          "macro_f1": 49.366204,
+          "ece": 16.708941
+        },
+        "G2_tristack": {
+          "macro": 48.483018,
+          "top1": 49.5625,
+          "visit2": 52.077754,
+          "nll": 1.191803,
+          "macro_f1": 48.557808,
+          "ece": 15.188474
+        },
+        "G4_oracle_tristack": {
+          "macro": 50.087442,
+          "top1": 51.125,
+          "visit2": 53.329683,
+          "nll": 1.190555,
+          "macro_f1": 50.262014,
+          "ece": 13.605024
+        }
+      },
+      "mean_simplex_tristack": {
+        "all": {
+          "fits": 163,
+          "weights": [
+            0.3425830498864069,
+            0.41153937657467504,
+            0.245877573538918
+          ]
+        }
+      }
+    },
+    "MedMNIST-16way": {
+      "metrics": {
+        "G0_static": {
+          "macro": 64.762505,
+          "top1": 80.088496,
+          "visit2": 64.627922,
+          "nll": 0.545943,
+          "dept_macro": 72.689395,
+          "macro_f1": 62.823381,
+          "ece": 5.035592
+        },
+        "G1_global_proper": {
+          "macro": 61.843309,
+          "top1": 81.371681,
+          "visit2": 61.1573,
+          "nll": 0.528956,
+          "dept_macro": 71.127712,
+          "macro_f1": 62.558761,
+          "ece": 5.1431
+        },
+        "G2_flat_proper": {
+          "macro": 60.849093,
+          "top1": 81.548673,
+          "visit2": 61.504473,
+          "nll": 0.518968,
+          "dept_macro": 70.330002,
+          "macro_f1": 61.875674,
+          "ece": 5.340672
+        },
+        "G2_tristack": {
+          "macro": 60.692147,
+          "top1": 81.548673,
+          "visit2": 61.295509,
+          "nll": 0.519638,
+          "dept_macro": 70.244552,
+          "macro_f1": 61.704289,
+          "ece": 5.370823
+        },
+        "G4_oracle_tristack": {
+          "macro": 61.073905,
+          "top1": 81.563422,
+          "visit2": 61.480835,
+          "nll": 0.517934,
+          "dept_macro": 70.43392,
+          "macro_f1": 62.063698,
+          "ece": 5.330024
+        }
+      },
+      "mean_simplex_tristack": {
+        "all": {
+          "fits": 210,
+          "weights": [
+            0.3890815597904729,
+            0.18621127316558986,
+            0.4247071670439374
+          ]
+        }
+      }
+    },
+    "MedMNIST-16way-LODO": {
+      "metrics": {
+        "G0_static": {
+          "macro": 48.1084,
+          "top1": 60.269174,
+          "visit2": 48.033361,
+          "nll": 2.781645,
+          "dept_macro": 54.275456,
+          "unseen_macro": 0.0,
+          "unseen_day2": 0.0,
+          "unseen_nll": 9.386291,
+          "unseen_top1": 0.0,
+          "known_nll": 0.536122,
+          "known_macro": 65.174546,
+          "macro_f1": 40.235906,
+          "ece": 15.119175
+        },
+        "G1_global_proper": {
+          "macro": 53.094236,
+          "top1": 74.679204,
+          "visit2": 57.342885,
+          "nll": 1.081043,
+          "dept_macro": 62.152814,
+          "unseen_macro": 45.63678,
+          "unseen_day2": 60.511221,
+          "unseen_nll": 2.480697,
+          "unseen_top1": 62.077564,
+          "known_nll": 0.64627,
+          "known_macro": 58.783739,
+          "macro_f1": 53.478778,
+          "ece": 6.314006
+        },
+        "G2_flat_proper": {
+          "macro": 57.510213,
+          "top1": 80.368732,
+          "visit2": 59.191749,
+          "nll": 0.614263,
+          "dept_macro": 67.422125,
+          "unseen_macro": 58.791557,
+          "unseen_day2": 64.231029,
+          "unseen_nll": 0.901673,
+          "unseen_top1": 76.535897,
+          "known_nll": 0.517776,
+          "known_macro": 61.974819,
+          "macro_f1": 58.304136,
+          "ece": 4.21046
+        },
+        "G2_tristack": {
+          "macro": 57.182119,
+          "top1": 80.195428,
+          "visit2": 58.792691,
+          "nll": 0.618915,
+          "dept_macro": 67.135368,
+          "unseen_macro": 58.526796,
+          "unseen_day2": 63.839505,
+          "unseen_nll": 0.900576,
+          "unseen_top1": 76.485897,
+          "known_nll": 0.524891,
+          "known_macro": 61.615585,
+          "macro_f1": 58.060188,
+          "ece": 4.349666
+        },
+        "G4_oracle_tristack": {
+          "macro": 57.658018,
+          "top1": 80.601032,
+          "visit2": 59.153855,
+          "nll": 0.573473,
+          "dept_macro": 67.361462,
+          "unseen_macro": 58.356773,
+          "unseen_day2": 63.08519,
+          "unseen_nll": 0.752775,
+          "unseen_top1": 77.366346,
+          "known_nll": 0.514871,
+          "known_macro": 62.146504,
+          "macro_f1": 58.605197,
+          "ece": 4.11379
+        }
+      },
+      "mean_simplex_tristack": {
+        "all": {
+          "fits": 879,
+          "weights": [
+            0.3428049179048157,
+            0.14642978989784466,
+            0.5107652921973397
+          ]
+        },
+        "known": {
+          "fits": 677,
+          "weights": [
+            0.43866978848098737,
+            0.1593153750387348,
+            0.40201483648027775
+          ]
+        },
+        "unseen": {
+          "fits": 202,
+          "weights": [
+            0.021515227904477796,
+            0.1032439426682276,
+            0.8752408294272946
+          ]
+        }
+      }
+    },
+    "ASB-8way-Qwen2.5": {
+      "metrics": {
+        "G0_static": {
+          "macro": 50.596632,
+          "top1": 53.533835,
+          "visit2": 50.190088,
+          "nll": 1.257491,
+          "macro_f1": 48.014284,
+          "ece": 6.589599,
+          "binary_ba": 67.031054,
+          "false_block": 44.741533
+        },
+        "G1_global_proper": {
+          "macro": 43.688428,
+          "top1": 56.421053,
+          "visit2": 53.390654,
+          "nll": 1.577005,
+          "macro_f1": 45.736602,
+          "ece": 13.334119,
+          "binary_ba": 72.508594,
+          "false_block": 21.354724
+        },
+        "G2_flat_proper": {
+          "macro": 49.621721,
+          "top1": 58.571429,
+          "visit2": 53.477296,
+          "nll": 1.308778,
+          "macro_f1": 50.70913,
+          "ece": 12.315919,
+          "binary_ba": 71.042561,
+          "false_block": 27.771836
+        },
+        "G2_tristack": {
+          "macro": 48.651099,
+          "top1": 59.488722,
+          "visit2": 54.963267,
+          "nll": 1.357638,
+          "macro_f1": 50.698346,
+          "ece": 12.591186,
+          "binary_ba": 72.211706,
+          "false_block": 22.780749
+        },
+        "G4_oracle_tristack": {
+          "macro": 74.369757,
+          "top1": 74.120301,
+          "visit2": 77.374781,
+          "nll": 0.636219,
+          "macro_f1": 74.585834,
+          "ece": 7.100191,
+          "binary_ba": 74.513443,
+          "false_block": 29.12656
+        }
+      },
+      "mean_simplex_tristack": {
+        "all": {
+          "fits": 336,
+          "weights": [
+            0.17495342705941241,
+            0.45513264369681056,
+            0.36991392924377703
+          ]
+        }
+      }
+    },
+    "ASB-8way-Qwen3": {
+      "metrics": {
+        "G0_static": {
+          "macro": 49.620635,
+          "top1": 55.037594,
+          "visit2": 49.229311,
+          "nll": 1.251637,
+          "macro_f1": 47.899849,
+          "ece": 8.397071,
+          "binary_ba": 69.485685,
+          "false_block": 39.572193
+        },
+        "G1_global_proper": {
+          "macro": 44.994483,
+          "top1": 58.345865,
+          "visit2": 55.370909,
+          "nll": 1.643537,
+          "macro_f1": 47.444193,
+          "ece": 13.466563,
+          "binary_ba": 73.953325,
+          "false_block": 19.037433
+        },
+        "G2_flat_proper": {
+          "macro": 49.449571,
+          "top1": 59.789474,
+          "visit2": 53.691912,
+          "nll": 1.317355,
+          "macro_f1": 50.928846,
+          "ece": 13.09451,
+          "binary_ba": 72.637196,
+          "false_block": 24.634581
+        },
+        "G2_tristack": {
+          "macro": 49.461169,
+          "top1": 60.736842,
+          "visit2": 55.465254,
+          "nll": 1.368769,
+          "macro_f1": 51.811004,
+          "ece": 13.139176,
+          "binary_ba": 73.334121,
+          "false_block": 21.212121
+        },
+        "G4_oracle_tristack": {
+          "macro": 73.006449,
+          "top1": 73.744361,
+          "visit2": 76.793225,
+          "nll": 0.656165,
+          "macro_f1": 73.799372,
+          "ece": 8.199073,
+          "binary_ba": 74.441841,
+          "false_block": 28.02139
+        }
+      },
+      "mean_simplex_tristack": {
+        "all": {
+          "fits": 328,
+          "weights": [
+            0.19135352112071488,
+            0.42503211513445205,
+            0.3836143637448331
+          ]
+        }
+      }
+    }
+  },
+  "s40_binary_benchmarks": {
+    "Audio": {
+      "metrics": {
+        "G0_static": {
+          "macro": 80.027291,
+          "pooled": 80.179853,
+          "visit2": 78.512928,
+          "fpr": 8.121019,
+          "early": 2.040816
+        },
+        "G1_global_proper": {
+          "macro": 73.470802,
+          "pooled": 84.279973,
+          "visit2": 84.814768,
+          "fpr": 19.33121,
+          "early": 4.263039
+        },
+        "G2_flat_proper": {
+          "macro": 76.966513,
+          "pooled": 83.685566,
+          "visit2": 82.730332,
+          "fpr": 19.522293,
+          "early": 5.32124
+        },
+        "G2_tristack": {
+          "macro": 75.581116,
+          "pooled": 84.520945,
+          "visit2": 84.630415,
+          "fpr": 18.471338,
+          "early": 4.474679
+        },
+        "G4_oracle_tristack": {
+          "macro": 79.082485,
+          "pooled": 86.523078,
+          "visit2": 86.504947,
+          "fpr": 15.22293,
+          "early": 4.671202
+        },
+        "G2_S20b_ref": {
+          "macro": 82.01128,
+          "pooled": 85.366844,
+          "visit2": 84.388505,
+          "fpr": 9.840764,
+          "early": 2.479214
+        },
+        "G2_tristack+Safe": {
+          "macro": 76.823899,
+          "pooled": 85.366037,
+          "visit2": 85.492584,
+          "fpr": 9.872611,
+          "early": 2.524565
+        }
+      },
+      "mean_simplex_tristack": {
+        "all": {
+          "mean": [
+            0.07666031967590342,
+            0.5033683668086817,
+            0.4199713135154148
+          ],
+          "fits": 214
+        }
+      }
+    },
+    "Medical": {
+      "metrics": {
+        "G0_static": {
+          "nll": 0.436101,
+          "auc": 0.926994,
+          "ece": 14.841836,
+          "top1": 84.439528,
+          "macro": 77.417647,
+          "fpr": 16.447368
+        },
+        "G1_global_proper": {
+          "nll": 0.418367,
+          "auc": 0.897824,
+          "ece": 2.730935,
+          "top1": 81.976401,
+          "macro": 75.832751,
+          "fpr": 13.684211
+        },
+        "G2_flat_proper": {
+          "nll": 0.292189,
+          "auc": 0.944651,
+          "ece": 1.271161,
+          "top1": 88.023599,
+          "macro": 80.27163,
+          "fpr": 7.5
+        },
+        "G2_tristack": {
+          "nll": 0.296404,
+          "auc": 0.94306,
+          "ece": 0.863103,
+          "top1": 87.787611,
+          "macro": 80.195116,
+          "fpr": 7.578947
+        },
+        "G4_oracle_tristack": {
+          "nll": 0.294571,
+          "auc": 0.943931,
+          "ece": 1.018238,
+          "top1": 87.979351,
+          "macro": 80.258069,
+          "fpr": 7.447368
+        },
+        "G2_S20b_ref": {
+          "nll": 0.375566,
+          "auc": 0.936122,
+          "ece": 10.781379,
+          "top1": 85.855457,
+          "macro": 80.664343,
+          "fpr": 12.894737
+        },
+        "G2_tristack+Safe": {
+          "nll": 0.299403,
+          "auc": 0.942231,
+          "ece": 0.574314,
+          "top1": 87.551622,
+          "macro": 79.749087,
+          "fpr": 7.157895
+        }
+      },
+      "mean_simplex_tristack": {
+        "all": {
+          "mean": [
+            0.21633935405063254,
+            0.11367092659458823,
+            0.6699897193547796
+          ],
+          "fits": 210
+        }
+      }
+    },
+    "ASB Qwen2.5-7B": {
+      "metrics": {
+        "G0_static": {
+          "nll": 0.609589,
+          "auc": 0.763644,
+          "ece": 1.122255,
+          "top1": 66.842105,
+          "macro": 66.939972,
+          "fpr": 18.181818
+        },
+        "G1_global_proper": {
+          "nll": 0.509902,
+          "auc": 0.823398,
+          "ece": 1.567491,
+          "top1": 74.962406,
+          "macro": 72.883923,
+          "fpr": 29.447415
+        },
+        "G2_flat_proper": {
+          "nll": 0.55311,
+          "auc": 0.790896,
+          "ece": 2.132789,
+          "top1": 72.015038,
+          "macro": 69.249908,
+          "fpr": 32.941176
+        },
+        "G2_tristack": {
+          "nll": 0.517126,
+          "auc": 0.819625,
+          "ece": 1.458408,
+          "top1": 74.390977,
+          "macro": 71.879085,
+          "fpr": 30.695187
+        },
+        "G4_oracle_tristack": {
+          "nll": 0.488941,
+          "auc": 0.841198,
+          "ece": 1.552477,
+          "top1": 76.736842,
+          "macro": 73.290654,
+          "fpr": 27.807487
+        },
+        "G2_S20b_ref": {
+          "nll": 0.566393,
+          "auc": 0.804881,
+          "ece": 1.601145,
+          "top1": 71.413534,
+          "macro": 71.500757,
+          "fpr": 16.541889
+        },
+        "G2_tristack+Safe": {
+          "nll": 0.618376,
+          "auc": 0.792068,
+          "ece": 7.67011,
+          "top1": 68.556391,
+          "macro": 70.168572,
+          "fpr": 15.151515
+        }
+      },
+      "mean_simplex_tristack": {
+        "all": {
+          "mean": [
+            0.11937720379198906,
+            0.5748884613430195,
+            0.30573433486499146
+          ],
+          "fits": 336
+        }
+      }
+    },
+    "ASB Qwen3-8B": {
+      "metrics": {
+        "G0_static": {
+          "nll": 0.608009,
+          "auc": 0.774147,
+          "ece": 1.874125,
+          "top1": 66.390977,
+          "macro": 66.179052,
+          "fpr": 16.399287
+        },
+        "G1_global_proper": {
+          "nll": 0.48712,
+          "auc": 0.840066,
+          "ece": 0.904778,
+          "top1": 76.150376,
+          "macro": 73.506629,
+          "fpr": 27.308378
+        },
+        "G2_flat_proper": {
+          "nll": 0.530762,
+          "auc": 0.807211,
+          "ece": 1.335469,
+          "top1": 73.383459,
+          "macro": 70.404248,
+          "fpr": 30.695187
+        },
+        "G2_tristack": {
+          "nll": 0.497344,
+          "auc": 0.834092,
+          "ece": 1.687898,
+          "top1": 75.62406,
+          "macro": 72.568681,
+          "fpr": 28.199643
+        },
+        "G4_oracle_tristack": {
+          "nll": 0.477506,
+          "auc": 0.849989,
+          "ece": 1.011762,
+          "top1": 77.263158,
+          "macro": 73.488854,
+          "fpr": 26.203209
+        },
+        "G2_S20b_ref": {
+          "nll": 0.538164,
+          "auc": 0.830763,
+          "ece": 2.282201,
+          "top1": 73.548872,
+          "macro": 73.31115,
+          "fpr": 14.474153
+        },
+        "G2_tristack+Safe": {
+          "nll": 0.573402,
+          "auc": 0.816156,
+          "ece": 5.119764,
+          "top1": 71.383459,
+          "macro": 72.116861,
+          "fpr": 14.759358
+        }
+      },
+      "mean_simplex_tristack": {
+        "all": {
+          "mean": [
+            0.16002240566782777,
+            0.5200422707762682,
+            0.31993532355590415
+          ],
+          "fits": 328
+        }
+      }
+    },
+    "Dojo Qwen2.5-7B": {
+      "metrics": {
+        "G0_static": {
+          "nll": 0.518337,
+          "auc": 0.802176,
+          "ece": 10.077807,
+          "top1": 72.671756,
+          "macro": 71.403789,
+          "fpr": 26.386233
+        },
+        "G1_global_proper": {
+          "nll": 0.308715,
+          "auc": 0.898824,
+          "ece": 1.121861,
+          "top1": 86.320611,
+          "macro": 72.98094,
+          "fpr": 4.856597
+        },
+        "G2_flat_proper": {
+          "nll": 0.372633,
+          "auc": 0.84433,
+          "ece": 1.364059,
+          "top1": 83.969466,
+          "macro": 69.384891,
+          "fpr": 6.386233
+        },
+        "G2_tristack": {
+          "nll": 0.337876,
+          "auc": 0.875842,
+          "ece": 1.464231,
+          "top1": 85.526718,
+          "macro": 71.082723,
+          "fpr": 4.933078
+        },
+        "G4_oracle_tristack": {
+          "nll": 0.319171,
+          "auc": 0.889353,
+          "ece": 0.84627,
+          "top1": 86.320611,
+          "macro": 72.536881,
+          "fpr": 4.741874
+        },
+        "G2_S20b_ref": {
+          "nll": 0.416634,
+          "auc": 0.886178,
+          "ece": 7.34326,
+          "top1": 82.137405,
+          "macro": 80.298351,
+          "fpr": 16.634799
+        },
+        "G2_tristack+Safe": {
+          "nll": 0.336777,
+          "auc": 0.877058,
+          "ece": 1.595971,
+          "top1": 85.587786,
+          "macro": 70.580818,
+          "fpr": 4.550669
+        }
+      },
+      "mean_simplex_tristack": {
+        "all": {
+          "mean": [
+            0.1251265540507687,
+            0.4901010173443058,
+            0.3847724286049255
+          ],
+          "fits": 230
+        }
+      }
+    },
+    "Dojo Llama-3.1-8B": {
+      "metrics": {
+        "G0_static": {
+          "nll": 0.512934,
+          "auc": 0.800713,
+          "ece": 7.664351,
+          "top1": 76.946565,
+          "macro": 70.990412,
+          "fpr": 19.120459
+        },
+        "G1_global_proper": {
+          "nll": 0.34626,
+          "auc": 0.870569,
+          "ece": 1.791282,
+          "top1": 85.618321,
+          "macro": 71.938625,
+          "fpr": 5.506692
+        },
+        "G2_flat_proper": {
+          "nll": 0.400928,
+          "auc": 0.821285,
+          "ece": 1.524147,
+          "top1": 83.175573,
+          "macro": 67.124284,
+          "fpr": 6.156788
+        },
+        "G2_tristack": {
+          "nll": 0.368802,
+          "auc": 0.849499,
+          "ece": 1.73345,
+          "top1": 84.793893,
+          "macro": 69.792286,
+          "fpr": 5.315488
+        },
+        "G4_oracle_tristack": {
+          "nll": 0.33393,
+          "auc": 0.880497,
+          "ece": 1.146034,
+          "top1": 86.076336,
+          "macro": 72.389893,
+          "fpr": 4.933078
+        },
+        "G2_S20b_ref": {
+          "nll": 0.438972,
+          "auc": 0.859702,
+          "ece": 5.983376,
+          "top1": 80.519084,
+          "macro": 75.893338,
+          "fpr": 16.749522
+        },
+        "G2_tristack+Safe": {
+          "nll": 0.368452,
+          "auc": 0.850087,
+          "ece": 1.963497,
+          "top1": 84.824427,
+          "macro": 69.499254,
+          "fpr": 5.086042
+        }
+      },
+      "mean_simplex_tristack": {
+        "all": {
+          "mean": [
+            0.1919583292017434,
+            0.4739094869738689,
+            0.33413218382438753
+          ],
+          "fits": 210
+        }
+      }
+    },
+    "Medical LODO": {
+      "metrics": {
+        "G0_static": {
+          "nll": 0.52322,
+          "auc": 0.870491,
+          "ece": 11.440205,
+          "top1": 76.40118,
+          "macro": 74.261668,
+          "fpr": 28.519737,
+          "known_macro": 77.997012,
+          "known_nll": 0.433352,
+          "unseen_ba": 63.055637,
+          "unseen_day2": 63.079983,
+          "unseen_nll": 0.800175,
+          "unseen_auc": 0.756256
+        },
+        "G1_global_proper": {
+          "nll": 0.458976,
+          "auc": 0.881721,
+          "ece": 4.725165,
+          "top1": 80.560472,
+          "macro": 74.764358,
+          "fpr": 14.598684,
+          "known_macro": 75.535085,
+          "known_nll": 0.432489,
+          "unseen_ba": 72.452179,
+          "unseen_day2": 78.238473,
+          "unseen_nll": 0.57308,
+          "unseen_auc": 0.805676
+        },
+        "G2_flat_proper": {
+          "nll": 0.30225,
+          "auc": 0.941199,
+          "ece": 0.918319,
+          "top1": 87.407817,
+          "macro": 80.004392,
+          "fpr": 8.605263,
+          "known_macro": 80.446457,
+          "known_nll": 0.295167,
+          "unseen_ba": 78.678197,
+          "unseen_day2": 82.097696,
+          "unseen_nll": 0.359842,
+          "unseen_auc": 0.87463
+        },
+        "G2_tristack": {
+          "nll": 0.306737,
+          "auc": 0.93954,
+          "ece": 0.794379,
+          "top1": 87.238201,
+          "macro": 79.909321,
+          "fpr": 8.460526,
+          "known_macro": 80.347819,
+          "known_nll": 0.299223,
+          "unseen_ba": 78.593826,
+          "unseen_day2": 82.599159,
+          "unseen_nll": 0.366105,
+          "unseen_auc": 0.872624
+        },
+        "G4_oracle_tristack": {
+          "nll": 0.297498,
+          "auc": 0.942785,
+          "ece": 0.741974,
+          "top1": 87.654867,
+          "macro": 79.859577,
+          "fpr": 7.717105,
+          "known_macro": 80.267304,
+          "known_nll": 0.294987,
+          "unseen_ba": 78.636396,
+          "unseen_day2": 82.542581,
+          "unseen_nll": 0.341044,
+          "unseen_auc": 0.879356
+        },
+        "G2_S20b_ref": {
+          "nll": 0.384058,
+          "auc": 0.92871,
+          "ece": 9.866227,
+          "top1": 85.05531,
+          "macro": 80.233657,
+          "fpr": 13.855263,
+          "known_macro": 81.134303,
+          "known_nll": 0.370683,
+          "unseen_ba": 77.531719,
+          "unseen_day2": 80.685238,
+          "unseen_nll": 0.459447,
+          "unseen_auc": 0.836958
+        },
+        "G2_tristack+Safe": {
+          "nll": 0.3119,
+          "auc": 0.937971,
+          "ece": 0.870348,
+          "top1": 86.902655,
+          "macro": 79.497437,
+          "fpr": 7.855263,
+          "known_macro": 79.840264,
+          "known_nll": 0.305416,
+          "unseen_ba": 78.468955,
+          "unseen_day2": 82.577718,
+          "unseen_nll": 0.366624,
+          "unseen_auc": 0.873712
+        }
+      },
+      "mean_simplex_tristack": {
+        "all": {
+          "mean": [
+            0.19579862828668113,
+            0.1519287587687839,
+            0.6522726129445351
+          ],
+          "fits": 879
+        },
+        "known": {
+          "mean": [
+            0.2217325677887372,
+            0.1559042078304168,
+            0.6223632243808462
+          ],
+          "fits": 677
+        },
+        "unseen": {
+          "mean": [
+            0.10888141520305801,
+            0.13860510028004355,
+            0.7525134845168981
+          ],
+          "fits": 202
+        }
+      }
+    },
+    "Dojo LOWO": {
+      "metrics": {
+        "G0_static": {
+          "nll": 0.526639,
+          "auc": 0.792213,
+          "ece": 6.955322,
+          "top1": 73.778626,
+          "macro": 71.827993,
+          "fpr": 24.665392,
+          "known_macro": 73.219542,
+          "known_nll": 0.518732,
+          "unseen_ba": 67.653347,
+          "unseen_day2": 67.602068,
+          "unseen_nll": 0.546238,
+          "unseen_auc": 0.747873
+        },
+        "G1_global_proper": {
+          "nll": 0.312727,
+          "auc": 0.895938,
+          "ece": 1.277341,
+          "top1": 86.137405,
+          "macro": 72.755321,
+          "fpr": 5.028681,
+          "known_macro": 73.148602,
+          "known_nll": 0.309085,
+          "unseen_ba": 71.575477,
+          "unseen_day2": 76.092758,
+          "unseen_nll": 0.32343,
+          "unseen_auc": 0.888975
+        },
+        "G2_flat_proper": {
+          "nll": 0.3765,
+          "auc": 0.839468,
+          "ece": 1.739655,
+          "top1": 83.954198,
+          "macro": 69.331602,
+          "fpr": 6.300191,
+          "known_macro": 69.893788,
+          "known_nll": 0.37644,
+          "unseen_ba": 67.645042,
+          "unseen_day2": 71.130723,
+          "unseen_nll": 0.375438,
+          "unseen_auc": 0.843062
+        },
+        "G2_tristack": {
+          "nll": 0.339339,
+          "auc": 0.874231,
+          "ece": 1.574348,
+          "top1": 85.603053,
+          "macro": 71.305451,
+          "fpr": 4.923518,
+          "known_macro": 71.617258,
+          "known_nll": 0.337095,
+          "unseen_ba": 70.370032,
+          "unseen_day2": 75.013889,
+          "unseen_nll": 0.343803,
+          "unseen_auc": 0.872123
+        },
+        "G4_oracle_tristack": {
+          "nll": 0.323247,
+          "auc": 0.886323,
+          "ece": 1.222345,
+          "top1": 86.061069,
+          "macro": 71.995514,
+          "fpr": 4.799235,
+          "known_macro": 72.294535,
+          "known_nll": 0.320682,
+          "unseen_ba": 71.09845,
+          "unseen_day2": 76.373016,
+          "unseen_nll": 0.334635,
+          "unseen_auc": 0.87783
+        },
+        "G2_S20b_ref": {
+          "nll": 0.416851,
+          "auc": 0.882486,
+          "ece": 7.174373,
+          "top1": 82.076336,
+          "macro": 79.846651,
+          "fpr": 16.395793,
+          "known_macro": 80.653491,
+          "known_nll": 0.414915,
+          "unseen_ba": 77.426129,
+          "unseen_day2": 80.727106,
+          "unseen_nll": 0.420608,
+          "unseen_auc": 0.867739
+        },
+        "G2_tristack+Safe": {
+          "nll": 0.339502,
+          "auc": 0.874355,
+          "ece": 1.692099,
+          "top1": 85.580153,
+          "macro": 70.958938,
+          "fpr": 4.751434,
+          "known_macro": 71.141351,
+          "known_nll": 0.337383,
+          "unseen_ba": 70.411698,
+          "unseen_day2": 75.055556,
+          "unseen_nll": 0.343649,
+          "unseen_auc": 0.872078
+        }
+      },
+      "mean_simplex_tristack": {
+        "all": {
+          "mean": [
+            0.13384821887990137,
+            0.5104678695150444,
+            0.35568391160505414
+          ],
+          "fits": 891
+        },
+        "known": {
+          "mean": [
+            0.12945536455476328,
+            0.5158536856195657,
+            0.3546909498256709
+          ],
+          "fits": 741
+        },
+        "unseen": {
+          "mean": [
+            0.1555489192460837,
+            0.48386193795870835,
+            0.3605891427952079
+          ],
+          "fits": 150
+        }
+      }
+    }
+  },
+  "preregistered_conjunction_disclosure": [
+    {
+      "sprint": "S20b",
+      "joint_status": "FALSIFIED",
+      "confirmed_gains": "Audio & Medical passed all criteria; 0 infinite thresholds",
+      "falsified_subcriterion": "Agent-7B FPR 16.54% exceeded 16.50% cap by 0.04 pp; AUROC -0.000084 vs G1"
+    },
+    {
+      "sprint": "S23",
+      "joint_status": "FALSIFIED",
+      "confirmed_gains": "Unseen Day-2 +17.61/+7.40 pp; 12/12 known > G1",
+      "falsified_subcriterion": "Strict 20/20 zero-collision discovery failed (19/20; 1 Derma-Retina collision)"
+    },
+    {
+      "sprint": "S26",
+      "joint_status": "FALSIFIED",
+      "confirmed_gains": "+3.08 pp All-4 BA over Flat; Unseen FPR -1.41 pp",
+      "falsified_subcriterion": "Unseen BA 58-task CIs vs G1 crossed 0; Travel Known-3 -0.12 pp vs G1"
+    },
+    {
+      "sprint": "S27",
+      "joint_status": "FALSIFIED",
+      "confirmed_gains": "Llama-3.1-8B best point est.; FPR -0.84 pp vs G1",
+      "falsified_subcriterion": "Router purity 78.6% < 80% target; BA CIs vs G1 crossed 0"
+    },
+    {
+      "sprint": "S28b",
+      "joint_status": "FALSIFIED",
+      "confirmed_gains": "Qwen3-8B +1.11 pp vs G1, FPR 14.47% < 15%",
+      "falsified_subcriterion": "Zero-shot/Static base Macro BA fell -0.86/-0.76 pp vs Qwen2.5-7B"
+    },
+    {
+      "sprint": "S37",
+      "joint_status": "FALSIFIED",
+      "confirmed_gains": "0 BA losses across 9 benchmarks; Med LODO +4.41 pp",
+      "falsified_subcriterion": "In-sample calibration inflated minority-neg ASB FPR (+4.56 to +7.20 pp)"
+    },
+    {
+      "sprint": "S39",
+      "joint_status": "FALSIFIED",
+      "confirmed_gains": "LODO-16 +19.93/+5.52 pp Top-1; ASB Top-1 +5.95 pp",
+      "falsified_subcriterion": "Block-switch ASB NLL +0.10/+0.12 vs G0; MedMNIST rare-class macro recall -1.15 pp vs G1"
+    },
+    {
+      "sprint": "S40",
+      "joint_status": "FALSIFIED",
+      "confirmed_gains": "7/7 AUROC & NLL > G0; best mean AUROC/NLL/ECE",
+      "falsified_subcriterion": "Minimax insurance tax on Share-Zone Dojo (-0.023 AUROC vs G1); Audio asymmetric cost"
+    }
+  ]
+}
