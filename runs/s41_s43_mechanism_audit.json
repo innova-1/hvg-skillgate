@@ -1,0 +1,282 @@
+{
+  "version": "2.1.0",
+  "note": "Archived separately from verified_summary_s01_s40.json per pre-registered audit protocol.",
+  "s41_asb8_mechanism_audit": {
+    "verdict": "B (Temporal continuity dominates ASB-8way; retract autonomous semantic skill discovery)",
+    "original_total_R": 70,
+    "original_R_per_order": [
+      14,
+      14,
+      14,
+      14,
+      14
+    ],
+    "shuffled_total_R": 3288,
+    "shuffled_R_per_order": [
+      659,
+      673,
+      652,
+      650,
+      654
+    ],
+    "original_fixed_global_top1_pct": {
+      "Qwen2.5": {
+        "FG_Global": 56.4211,
+        "FG_LastRisk": 70.9323,
+        "FG_Flat": 58.8872,
+        "FG_FixedAvg": 57.7594,
+        "FG_TriStack": 58.6767
+      },
+      "Qwen3": {
+        "FG_Global": 58.3459,
+        "FG_LastRisk": 72.2406,
+        "FG_Flat": 59.9699,
+        "FG_FixedAvg": 59.3534,
+        "FG_TriStack": 60.2556
+      }
+    },
+    "shuffled_e2e_top1_pct": {
+      "Qwen2.5": {
+        "Static": 53.5338,
+        "Global": 63.1128,
+        "Flat": 57.7895,
+        "TriStack": 61.8496
+      },
+      "Qwen3": {
+        "Static": 55.0376,
+        "Global": 65.1429,
+        "Flat": 58.8722,
+        "TriStack": 63.2481
+      }
+    },
+    "shuffled_fixed_global_top1_pct": {
+      "Qwen2.5": {
+        "FG_Global": 63.1128,
+        "FG_LastRisk": 38.9624,
+        "FG_Flat": 60.6617,
+        "FG_FixedAvg": 62.4211,
+        "FG_TriStack": 62.6917
+      },
+      "Qwen3": {
+        "FG_Global": 65.1429,
+        "FG_LastRisk": 40.1203,
+        "FG_Flat": 62.4962,
+        "FG_FixedAvg": 64.0451,
+        "FG_TriStack": 64.3308
+      }
+    },
+    "router_purity_pct": {
+      "Qwen2.5": {
+        "original": 48.4361,
+        "shuffled": 20.9323
+      },
+      "Qwen3": {
+        "original": 53.8647,
+        "shuffled": 21.7293
+      }
+    }
+  },
+  "s42_medical_dojo_mechanism_audit": {
+    "verdict": "Two-regime law: CLIP medical routing is genuinely input-semantic (99.3-99.8% NoEMA); Tri-Stack wins on Original non-stationary block shifts, FixedAvg_GF wins on Shuffled_NoEMA i.i.d. streams; EMA hurts shuffled routing (99.3%->46.2%).",
+    "purity_pct": {
+      "MedMNIST-16way-LODO": {
+        "Original": 98.573,
+        "Shuffled": 46.239,
+        "Shuffled_NoEMA": 99.27
+      },
+      "Medical": {
+        "Original": 99.395,
+        "Shuffled": 47.861,
+        "Shuffled_NoEMA": 99.779
+      },
+      "Medical LODO": {
+        "Original": 98.573,
+        "Shuffled": 46.239,
+        "Shuffled_NoEMA": 99.27
+      },
+      "Dojo Qwen2.5-7B": {
+        "Original": 84.947,
+        "Shuffled": 35.847,
+        "Shuffled_NoEMA": 52.55
+      }
+    },
+    "minimax_4bm_original": {
+      "Global": {
+        "mean_nll": 0.566775,
+        "worst_nll_regret": 0.466779,
+        "mean_top1": 80.8842,
+        "worst_top1_regret": 6.8473
+      },
+      "Flat": {
+        "mean_nll": 0.395334,
+        "worst_nll_regret": 0.063918,
+        "mean_top1": 84.9424,
+        "worst_top1_regret": 2.626
+      },
+      "FixedAvg_GF": {
+        "mean_nll": 0.41198,
+        "worst_nll_regret": 0.067182,
+        "mean_top1": 84.1313,
+        "worst_top1_regret": 2.6512
+      },
+      "TriStack": {
+        "mean_nll": 0.389983,
+        "worst_nll_regret": 0.029161,
+        "mean_top1": 85.187,
+        "worst_top1_regret": 1.0687
+      }
+    },
+    "minimax_4bm_shuffled_noema": {
+      "Global": {
+        "mean_nll": 0.379679,
+        "worst_nll_regret": 0.021276,
+        "mean_top1": 85.2786,
+        "worst_top1_regret": 1.0214
+      },
+      "Flat": {
+        "mean_nll": 0.387195,
+        "worst_nll_regret": 0.065673,
+        "mean_top1": 84.9935,
+        "worst_top1_regret": 2.7481
+      },
+      "FixedAvg_GF": {
+        "mean_nll": 0.368453,
+        "worst_nll_regret": 0.014741,
+        "mean_top1": 85.6028,
+        "worst_top1_regret": 0.3664
+      },
+      "TriStack": {
+        "mean_nll": 0.377184,
+        "worst_nll_regret": 0.031741,
+        "mean_top1": 85.397,
+        "worst_top1_regret": 0.8244
+      }
+    }
+  },
+  "s43_audio_s20b_mechanism_audit": {
+    "verdict": "Simplifiable on Audio (all 24 contrasts vs FixedAvg/Flat/NoGate cross 0; FixedAvg_active 82.01% == S20b 82.01%; NoGate 82.49%); verified frozen multimodal channel gain Acoustic 54.10% + LLM 78.90% -> Joint 80.03% (-4.58 pp FPR).",
+    "purity_pct": {
+      "Original": 91.0405,
+      "Shuffled": 88.6212,
+      "Shuffled_NoEMA": 88.7032,
+      "two_namespace_majority_floor": 88.6212
+    },
+    "macro_ba_fpr": {
+      "G0_static": {
+        "Original": [
+          80.0273,
+          8.121
+        ],
+        "Shuffled": [
+          80.0273,
+          8.121
+        ],
+        "Shuffled_NoEMA": [
+          80.0273,
+          8.121
+        ]
+      },
+      "G1_global_matched": {
+        "Original": [
+          81.2132,
+          10.8917
+        ],
+        "Shuffled": [
+          81.8927,
+          10.9554
+        ],
+        "Shuffled_NoEMA": [
+          81.8927,
+          10.9554
+        ]
+      },
+      "G2_flat": {
+        "Original": [
+          81.5628,
+          9.4904
+        ],
+        "Shuffled": [
+          82.1148,
+          10.9554
+        ],
+        "Shuffled_NoEMA": [
+          81.714,
+          9.7771
+        ]
+      },
+      "FixedAvg_GF_z0": {
+        "Original": [
+          81.8092,
+          9.586
+        ],
+        "Shuffled": [
+          82.2044,
+          10.6051
+        ],
+        "Shuffled_NoEMA": [
+          82.022,
+          9.9682
+        ]
+      },
+      "FixedAvg_GF_active": {
+        "Original": [
+          82.0126,
+          10.0637
+        ],
+        "Shuffled": [
+          82.1989,
+          10.9554
+        ],
+        "Shuffled_NoEMA": [
+          82.1489,
+          10.3185
+        ]
+      },
+      "G2_hier_safe_clipped": {
+        "Original": [
+          82.0113,
+          9.8408
+        ],
+        "Shuffled": [
+          82.3398,
+          10.6369
+        ],
+        "Shuffled_NoEMA": [
+          82.2119,
+          10.0637
+        ]
+      },
+      "S20b_NoGate_Hier": {
+        "Original": [
+          82.4874,
+          9.4586
+        ],
+        "Shuffled": [
+          82.6074,
+          10.9554
+        ],
+        "Shuffled_NoEMA": [
+          82.0553,
+          10.2548
+        ]
+      }
+    },
+    "frozen_channel_decomposition_48200_ticks": {
+      "Acoustic_160d": {
+        "macro_ba": 54.1035,
+        "macro_timely_hit": 13.4066,
+        "macro_fpr": 5.1996
+      },
+      "LLM_hidden_3840d": {
+        "macro_ba": 78.8954,
+        "macro_timely_hit": 72.2003,
+        "macro_fpr": 14.4095
+      },
+      "Joint_4000d": {
+        "macro_ba": 80.0273,
+        "macro_timely_hit": 69.8828,
+        "macro_fpr": 9.8282
+      }
+    }
+  }
+}

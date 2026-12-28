@@ -32,17 +32,27 @@ def _unit_norm(v: np.ndarray) -> np.ndarray:
     return (v / n) if n > 1e-12 else np.zeros_like(v)
 
 
-def _geometric_cadence(max_n: int) -> set:
+def _geometric_milestones(cap: int) -> Tuple[set, int]:
+    """Exact floor(1.5^k) >= 4 milestones up to `cap`, plus last milestone."""
     out = set()
+    last = 4
     k = 0
     while True:
         n = int(math.floor(1.5 ** k))
-        if n > max_n:
+        if n > cap:
             break
         if n >= 4:
             out.add(n)
+            last = n
         k += 1
-    return out
+    return out, last
+
+
+def is_cadence_due(step: int, milestones: set, last_milestone: int, periodic_step: int) -> bool:
+    """Open-ended update clock: geometric floor(1.5^k) up to last_milestone, then periodic forever."""
+    if step <= last_milestone:
+        return step in milestones
+    return ((step - last_milestone) % max(1, periodic_step)) == 0
 
 
 def _project_simplex(v: np.ndarray) -> np.ndarray:
@@ -369,7 +379,10 @@ class TriStackSkillBank:
         self.warmup_rms = float(warmup_rms) if warmup_rms is not None else math.sqrt(float(self.dim))
         assert math.isfinite(self.warmup_rms) and self.warmup_rms > 0.0
 
-        self.cadence = _geometric_cadence(max(self.cfg.global_capacity, self.cfg.slot_capacity))
+        self._global_milestones, self._global_last_ms = _geometric_milestones(self.cfg.global_capacity)
+        self._global_periodic = max(25, self.cfg.global_capacity // 8)
+        self._slot_milestones, self._slot_last_ms = _geometric_milestones(self.cfg.slot_capacity)
+        self._slot_periodic = max(25, self.cfg.slot_capacity // 4)
 
         # Single-copy shared replay store
         self._store_x: List[np.ndarray] = []
@@ -377,8 +390,8 @@ class TriStackSkillBank:
         self._store_y: List[int] = []
         self._store_offset: int = 0
 
-        # Router state
-        self._ema_buf: Deque[np.ndarray] = deque(maxlen=self.cfg.ema_window)
+        # Router state (ema_window=0 disables temporal smoothing for interleaved/shuffled streams)
+        self._ema_buf: Deque[np.ndarray] = deque(maxlen=max(0, int(self.cfg.ema_window)))
         self._slots: List[_TriSlot] = []
 
         # Level-1 global proper head & its unbiased LOO logits
@@ -404,7 +417,7 @@ class TriStackSkillBank:
 
     def _route_signature(self, x_std: np.ndarray) -> np.ndarray:
         xn = _unit_norm(x_std)
-        if not self._ema_buf:
+        if self.cfg.ema_window <= 0 or not self._ema_buf:
             return xn
         # Recursive EMA identical to S17/S20b
         ema = self._ema_buf[0]
@@ -602,7 +615,8 @@ class TriStackSkillBank:
         sig = self._route_signature(x_std)
         slot = self._slots[int(slot_id)]
         slot.centroid = _unit_norm((1.0 - self.cfg.centroid_lr) * slot.centroid + self.cfg.centroid_lr * sig)
-        self._ema_buf.append(_unit_norm(x_std))
+        if self.cfg.ema_window > 0:
+            self._ema_buf.append(_unit_norm(x_std))
         if scene_tag is not None:
             slot.scene_counts[scene_tag] = slot.scene_counts.get(scene_tag, 0) + 1
 
@@ -624,10 +638,10 @@ class TriStackSkillBank:
 
         updated_global = False
         updated_slot = False
-        if self.total_steps in self.cadence:
+        if is_cadence_due(self.total_steps, self._global_milestones, self._global_last_ms, self._global_periodic):
             self._fit_global()
             updated_global = True
-        if slot.count in self.cadence:
+        if is_cadence_due(slot.count, self._slot_milestones, self._slot_last_ms, self._slot_periodic):
             self._fit_slot(slot)
             updated_slot = True
 

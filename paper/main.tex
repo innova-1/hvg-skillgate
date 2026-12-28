@@ -62,7 +62,7 @@
   {\LARGE\bfseries\sffamily When to Share and When to Specialize:\\[4pt]
   Validation-Gated Residual Learning for Frozen Foundation Models}\\[12pt]
   {\normalsize Department of Electronic Engineering, Tsinghua University}\\[4pt]
-  {\small\color{slate} Revised Manuscript v4.0 \quad$\cdot$\quad December 2026 \quad$\cdot$\quad
+  {\small\color{slate} Revised Manuscript v4.1 (Post-Mechanism-Audit) \quad$\cdot$\quad December 2026 \quad$\cdot$\quad
   Code: \href{https://github.com/innova-1/hvg-skillgate}{\texttt{github.com/innova-1/hvg-skillgate}}}
 \end{center}
 \vspace{4pt}
@@ -82,7 +82,9 @@ A controlled $5\times 5$ synthetic sweep confirms $84\%$ phase-boundary sign agr
 In open-world 4-fold Leave-One-Department-Out medical onboarding, \textsc{HVG-SkillGate} boosts unseen Day-2 balanced accuracy by \textbf{$+17.61\,\text{pp}$} over a static probe (\textbf{$+7.40\,\text{pp}$} $[+5.64,+9.22]$ over Global) while improving all $12/12$ known-department cells relative to Global.
 
 Finally, to eliminate hand-set consolidation hyperparameters ($65/35$ split, validation margin, discrete $\gamma$ grid, fixed $\lambda_w$) and generalize beyond binary ($K=2$) gates to arbitrary \textbf{$K$-class / multi-action decisions ($K \ge 2$)}, we introduce \textbf{\textsc{Tri-Stack}}: a strictly convex, zero-hyperparameter 3-way simplex stacking rule (\emph{Stay Static} + \emph{Share Globally} + \emph{Specialize Locally}) over unbiased 1-step Newton LOO logits under strictly proper cross-entropy.
-Across \textbf{12 real probabilistic streaming benchmarks} ($115{,}650$ exposures, $K \in \{2,4,8,16\}$, 5 frozen backbones, plus $9{,}755$ multi-tick Audio exposures), \textsc{Tri-Stack} automatically shifts simplex mass from \emph{Static} (known/weak-signal regimes) to \emph{Share} (low-purity agent streams, $43\%\text{--}57\%$) to \emph{Specialize} (high-conflict and unseen novel-class clinics, up to $87.5\%$), attaining the lowest mean NLL ($0.6434$), highest mean Top-1 accuracy ($76.04\%$), highest binary mean AUROC ($0.8766$), $4.7\times$ lower binary ECE than hand-tuned \textsc{HVG-SkillGate} ($1.37\%$ vs.\ $6.43\%$), and cutting worst-case regret by \textbf{$60\%\text{--}88\%$} relative to both pure global sharing and pure local specialization.
+Across \textbf{12 real probabilistic streaming benchmarks} ($115{,}650$ exposures, $K \in \{2,4,8,16\}$, 5 frozen backbones, plus $9{,}755$ multi-tick Audio exposures), \textsc{Tri-Stack} automatically shifts simplex mass from \emph{Static} (known/weak-signal regimes) to \emph{Share} (low-purity agent streams, $43\%\text{--}57\%$) to \emph{Specialize} (high-conflict and unseen novel-class clinics, up to $87.5\%$), attaining the lowest mean NLL ($0.6434$), highest mean Top-1 accuracy ($76.04\%$), highest binary mean AUROC ($0.8766$), $4.7\times$ lower binary ECE than hand-tuned \textsc{HVG-SkillGate} ($1.37\%$ vs.\ $6.43\%$), and cutting worst-case regret by \textbf{$60\%\text{--}88\%$} relative to both pure global sharing and pure local specialization on block-ordered non-stationary streams.
+Crucially, we follow up with three strict \textbf{mechanism and simplification audits} (\texttt{S41}--\texttt{S43}) testing temporal-continuity baselines (\texttt{LastRisk}), fully shuffled online replays, EMA removal (\texttt{NoEMA}), fixed $50/50$ logit averaging (\texttt{FixedAvg}), and ungated residuals (\texttt{NoGate}).
+These audits sharpen the true scientific boundary: (i) multi-modality clinical routing is genuinely input-semantic ($99.3\%\text{--}99.8\%$ purity under \texttt{Shuffled\_NoEMA}), whereas \textsc{ASB-8way} local gains were driven by block-order temporal continuity ($R=70$, where \texttt{LastRisk} beats \textsc{Tri-Stack} by $+12\,\text{pp}$ and \texttt{Global} wins after shuffling); (ii) adaptive \textsc{Tri-Stack} earns its advantage specifically under \emph{non-stationary block-ordered shifts} where \texttt{Global} lags, while dead-simple \texttt{FixedAvg} matches or outperforms learned fusion on stationary shuffled streams and full-duplex \textsc{Audio}.
 We also provide strict no-refit/non-regression FPR audits, supervision-fair T3A baselines, a 173-replay live full-duplex deployment anchor, a pre-registered conjunction disclosure table, and candid empirical boundaries.
 \end{abstract}
 
@@ -463,6 +465,35 @@ $G_2$ Pure Specialize (Flat) & 0.6500 & 75.20\% & 2.95 pp & 5.16\% & 0.8556 & 0.
   \item \textbf{Threshold-Free Binary Gains \& Orthogonal Safety Separation:} Across all $7/7$ single-score binary benchmarks, \textsc{Tri-Stack} beats $G_0$ significantly on both AUROC and NLL (Medical AUROC $0.9431$, Medical LODO $+0.0578$ $[+0.0503,+0.0655]$ over $G_1$) while surpassing 18-parameter \texttt{S20b} on mean AUROC ($0.8766$ vs.\ $0.8755$) and slashing ECE by $4.7\times$ ($1.37\%$ vs.\ $6.43\%$). Conversely, on multi-tick asymmetric-cost \textsc{Audio}, unweighted $\omega_i=1$ proper CE ignores the severe false-interruption cost (Macro BA $75.6\%$, FPR $18.5\%$; adding post-hoc LOO safety calibration restores FPR to $9.87\%$ at $76.8\%$ BA vs.\ \texttt{S20b}'s $82.0\%$), cleanly demonstrating that asymmetric-cost binary gates require an orthogonal safety-calibration layer.
 \end{itemize}
 
+\subsection{Mechanism \& Simplification Audits (\texttt{S41}--\texttt{S43}): Separating Semantics from Temporal Continuity}
+\label{sec:mech_audit}
+
+To verify whether learned adaptive fusion and unsupervised routing truly reflect \emph{input-semantic specialization} rather than \emph{temporal block continuity} or avoidable complexity, we run three targeted falsification audits across \textsc{ASB-8way} (\texttt{S41}), \textsc{MedMNIST-16way-LODO} / \textsc{Medical} / \textsc{AgentDojo} (\texttt{S42}), and \textsc{Audio} (\texttt{S43}) comparing original block-ordered streams against fully shuffled online replays (seed $20261228$), EMA removal (\texttt{Shuffled\_NoEMA}), simple memory (\texttt{LastRisk}), fixed $50/50$ equal-weight logit averaging (\texttt{FixedAvg\_GF} $= 0.5\,\mathbf{z}_{\text{glob}} + 0.5\,\mathbf{z}_{\text{flat}}$), and removing the $65/35$ shadow gate (\texttt{NoGate}).
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Mechanism \& simplification audit summary (\texttt{S41}--\texttt{S43}).} Comparing original block-ordered streams vs.\ fully shuffled single-input replays (\texttt{Shuffled\_NoEMA}) and fixed $50/50$ equal-weight fusion (\texttt{FixedAvg\_GF}).}
+\label{tab:mech_audit}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llllp{5.0cm}}
+\toprule
+Benchmark & \texttt{NoEMA} Purity & Original Block Order & \texttt{Shuffled\_NoEMA} (i.i.d.) & Simplification Verdict \\
+\midrule
+\textsc{ASB-8way} (\texttt{S41}) & $20.9\% / 21.7\%$ (was $48\% / 54\%$) & \texttt{LastRisk} ($70.9\%/72.2\%$) beats \textsc{Tri-Stack} by $+12\,\text{pp}$ ($R=70$) & \textbf{\texttt{Global} wins} ($63.1\%/65.1\%$); \textsc{Tri-Stack} $-1.26/-1.89\,\text{pp}$ & \textbf{Retract semantic discovery on \textsc{ASB-8way}:} temporal-continuity artifact. \\
+\textsc{AgentDojo} (\texttt{S42}) & $52.6\%$ ($35.8\%$ w/ EMA) & \texttt{Global} leads NLL \& AUROC & \textbf{\texttt{Global} wins} vs.\ Flat, \texttt{FixedAvg}, \textsc{Tri-Stack} & \textbf{Use plain \texttt{Global}} on Share-Zone \textsc{AgentDojo}. \\
+\textsc{Medical} $K=2,16$ \& LODO (\texttt{S42}) & \textbf{$99.3\%\text{--}99.8\%$} ($46\%$ w/ EMA!) & \textbf{\textsc{Tri-Stack} leads all 4 minimax stats} (Worst Top-1 Reg.\ $1.07$ vs.\ $2.65\,\text{pp}$ \texttt{FixedAvg}) & \textbf{\texttt{FixedAvg\_GF} wins} (NLL $0.368$ vs.\ $0.377$; Worst Top-1 Reg.\ $0.37$ vs.\ $0.82\,\text{pp}$) & \textbf{Genuine visual routing;} \textsc{Tri-Stack} wins under non-stationary block shifts, \texttt{FixedAvg} wins on i.i.d.\ streams. \\
+\textsc{Audio} \texttt{S20b} (\texttt{S43}) & $88.70\%$ ($88.62\%$ 2-ns floor) & \texttt{FixedAvg\_active} ($82.01\%$) $=$ \texttt{S20b} ($82.01\%$); \texttt{NoGate} $82.49\%$ & BA vs.\ Global crosses $0$; FPR $-0.89\,\text{pp}$; all 24 contrasts vs.\ \texttt{FixedAvg}/\texttt{NoGate} cross $0$ & \textbf{Accept Audio simplification;} verified multimodal anchor: Acoustic $54.1\%$ + LLM $78.9\%$ $\to$ Joint $80.0\%$ ($-4.58\,\text{pp}$ FPR). \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:mech_audit} establishes three candid, high-impact conclusions:
+\begin{enumerate}
+  \item \textbf{Retracting \textsc{ASB-8way} Semantic Discovery (\texttt{S41}):} Across the 5 original \textsc{ASB-8way} streams, contiguous non-zero risk runs total only $R = 70$ ($14$ per order). Under fixed \texttt{Global} block decisions, simply repeating the last observed non-zero risk label (\texttt{LastRisk}) reaches $70.93\%/72.24\%$ Top-1 ($+12.0\text{--}12.3\,\text{pp}$ above \textsc{Tri-Stack}). Under fully shuffled online replays ($R = 3{,}288$), EMA routing purity collapses ($48\%/54\% \to 21\%/22\%$), plain \texttt{Global} surges to first place ($63.11\%/65.14\%$ Top-1, $1.029/1.013$ NLL), both \texttt{Flat} and \textsc{Tri-Stack} lose significantly to \texttt{Global}, and \textsc{Tri-Stack}$-$\texttt{FixedAvg} crosses zero. We therefore restrict \textsc{ASB-8way} gains strictly to temporally continuous streams and withdraw any claim of autonomous semantic skill discovery on \textsc{ASB-8way}.
+  \item \textbf{Two-Regime Simplification Law \& EMA Hazard (\texttt{S42}):} On multi-modality \textsc{Medical} streams, CLIP routing is genuinely input-semantic ($99.27\%\text{--}99.78\%$ purity at $0\%$ EMA on fully shuffled streams), whereas 3-step EMA actively \emph{harms} shuffled routing ($99.3\% \to 46.2\%$). Crucially, under \textbf{non-stationary block-ordered streams} (\texttt{Original}), \texttt{Global} suffers severe block-lag ($0.467$ NLL regret, $6.85\,\text{pp}$ Top-1 regret) that drags down fixed $50/50$ \texttt{FixedAvg\_GF} ($2.65\,\text{pp}$ regret), so learned \textsc{Tri-Stack} wins all 4 minimax summaries ($0.3900$ NLL, $1.07\,\text{pp}$ worst Top-1 regret). Under \textbf{stationary shuffled streams} (\texttt{Shuffled\_NoEMA}), \texttt{Global} recovers ($0.567 \to 0.380$ NLL) and dead-simple \texttt{FixedAvg\_GF} beats \textsc{Tri-Stack} on mean NLL ($0.3685$ vs.\ $0.3772$), worst NLL regret ($0.0147$ vs.\ $0.0317$), mean Top-1 ($85.60\%$ vs.\ $85.40\%$), worst Top-1 regret ($0.37$ vs.\ $0.82\,\text{pp}$), and mean AUROC ($0.9262$ vs.\ $0.9212$).
+  \item \textbf{Audio Simplification \& Verified Multimodal Channel Gain (\texttt{S43}):} On full-duplex \textsc{Audio}, single-utterance \texttt{NoEMA} purity ($88.70\%$) barely exceeds the 2-namespace majority floor ($88.62\%$), and all 24 primary contrasts of \texttt{S20b} against \texttt{FixedAvg\_GF}, \texttt{Flat}, and ungated \texttt{NoGate} ($82.49\%$ Original / $82.61\%$ Shuffled) cross zero (\texttt{FixedAvg\_active} $82.01\%$ matches \texttt{S20b} $82.01\%$). Meanwhile, exact $0.0$-error channel decomposition across all $48{,}200$ frozen ticks confirms the true multimodal gain: \texttt{Acoustic-only} ($160$-dim, $54.10\%$ BA, $13.41\%$ hit) + \texttt{LLM-hidden-only} ($3{,}840$-dim, $78.90\%$ BA, $14.41\%$ FPR) $\to$ \texttt{Joint} ($80.03\%$ BA, $9.83\%$ FPR, $-4.58\,\text{pp}$ false alarms).
+\end{enumerate}
+
 % ============================================================================
 \section{Honest Limitations \& Boundaries}
 \label{sec:limits}
@@ -596,6 +627,9 @@ Sprint & Joint Status & Key Confirmed Gains & Specific Falsified Sub-Criterion (
 \texttt{S37} & \texttt{FALSIFIED} & $0$ BA losses across 9 benchmarks; Med LODO $+4.41\,\text{pp}$ & In-sample calibration inflated minority-neg ASB FPR ($+4.56\text{--}+7.20\,\text{pp}$) \\
 \texttt{S39} & \texttt{FALSIFIED} & LODO-16 $+19.93/+5.52\,\text{pp}$ Top-1; ASB Top-1 $+5.95\,\text{pp}$ & Block-switch ASB NLL $+0.10/+0.12$ vs.\ $G_0$; MedMNIST rare-class macro recall $-1.15\,\text{pp}$ vs.\ $G_1$ \\
 \texttt{S40} & \texttt{FALSIFIED} & $7/7$ AUROC \& NLL $>G_0$; best mean AUROC/NLL/ECE & Minimax insurance tax on Share-Zone Dojo ($-0.023$ AUROC vs.\ $G_1$); Audio asymmetric cost \\
+\texttt{S41} & \texttt{COMPLETED} & Exact $36/36$ count parity; Verdict B cleanly isolated & \textsc{ASB-8way} gains are temporal continuity ($R=70$, \texttt{LastRisk} $+12\,\text{pp}$); \texttt{Global} wins shuffled \\
+\texttt{S42} & \texttt{COMPLETED} & Medical CLIP \texttt{NoEMA} purity $99.3\text{--}99.8\%$; \textsc{Tri-Stack} leads Original & On \texttt{Shuffled\_NoEMA}, \texttt{FixedAvg\_GF} beats \textsc{Tri-Stack} on NLL/Top-1/AUROC/regret; EMA hurts shuffled \\
+\texttt{S43} & \texttt{COMPLETED} & Verified Audio multimodal channel gain ($54.1\%+78.9\%\to 80.0\%$) & All 24 \texttt{S20b} contrasts vs.\ \texttt{FixedAvg}/\texttt{Flat}/\texttt{NoGate} cross 0; \texttt{NoEMA} purity $+0.08\,\text{pp}$ over floor \\
 \bottomrule
 \end{tabular}}
 \end{table}

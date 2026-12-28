@@ -6,8 +6,10 @@ from scipy.special import expit, softmax
 from hvg_skill_gate import TriStackConfig, TriStackSkillBank
 from hvg_skill_gate.tristack import (
     BIAS_SCALE,
+    _geometric_milestones,
     fit_binary_ridge_loo,
     fit_multiclass_ridge_loo,
+    is_cadence_due,
     solve_convex_simplex_ce,
 )
 
@@ -141,6 +143,33 @@ class TestTriStackSkillBank(unittest.TestCase):
             bank.observe_feedback(x, z0, y=1, slot_id=99)
         self.assertEqual(bank.total_steps, 0)
         self.assertEqual(len(bank._store_y), 0)
+
+    def test_long_horizon_cadence_continues_past_2216_and_no_ema(self):
+        # Regression test for audit finding: updates must NOT freeze after step 2216!
+        ms, last_ms = _geometric_milestones(3200)
+        self.assertEqual(last_ms, 2216)
+        self.assertTrue(is_cadence_due(2216, ms, last_ms, 400))
+        self.assertTrue(is_cadence_due(2616, ms, last_ms, 400))
+        self.assertTrue(is_cadence_due(3416, ms, last_ms, 400))
+        self.assertFalse(is_cadence_due(2217, ms, last_ms, 400))
+
+        # End-to-end ring-buffer + periodic update past global_capacity with ema_window=0 (NoEMA)
+        rng = np.random.default_rng(99)
+        bank = TriStackSkillBank(
+            dim=6,
+            config=TriStackConfig(num_classes=2, global_capacity=30, slot_capacity=20, ema_window=0),
+        )
+        updates_after_cap = 0
+        for step in range(1, 90):
+            x = rng.normal(size=6)
+            y = int(x[0] > 0.0)
+            dec = bank.predict(x, 0.0)
+            info = bank.observe_feedback(x, 0.0, y, dec.slot_id)
+            if step > 30 and (info["global_updated"] or info["slot_updated"]):
+                updates_after_cap += 1
+        self.assertGreater(updates_after_cap, 0)
+        self.assertEqual(len(bank._ema_buf), 0)
+        self.assertEqual(bank.extra_slot_embedding_bytes(), 0)
 
 
 if __name__ == "__main__":
