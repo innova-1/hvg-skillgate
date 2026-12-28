@@ -18,6 +18,7 @@ import math
 import time
 from collections import deque
 from dataclasses import dataclass, field
+from fractions import Fraction
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
@@ -154,36 +155,48 @@ def _fit_proximal_residual(
         method="L-BFGS-B",
         options={"maxiter": 400, "gtol": 1e-6, "ftol": 1e-12, "maxcor": 10},
     )
+    if not opt.success or not np.all(np.isfinite(opt.x)):
+        return None
     b_hat = float(opt.x[0])
     if design is not x:
         alpha = solve_triangular(design.T, opt.x[1:], lower=False)
         w_hat = alpha @ x
     else:
         w_hat = opt.x[1:].copy()
+    if not (math.isfinite(b_hat) and np.all(np.isfinite(w_hat))):
+        return None
     return b_hat, w_hat.astype(np.float64, copy=False)
 
 
 def _calibrate_bias_bounded_conformal(
-    scores_neg: np.ndarray,
-    raw_b: float,
+    scores_neg_no_bias: np.ndarray,
+    scaled_b: float,
     target_fpr: float,
     anchor_neg: int,
     use_conformal_plus_one: bool = True,
 ) -> float:
-    """Bounded split-conformal +1 quantile bias shift with empirical-Bayes shrinkage."""
-    n_neg = int(len(scores_neg))
+    """Exact S16b/S20b bounded order-statistic intercept calibration: min(a * b, -q).
+
+    scores_neg_no_bias: anchor_offset + gamma * (x_neg @ w) (excluding intercept b).
+    scaled_b: gamma * b_hat.
+    """
+    n_neg = int(len(scores_neg_no_bias))
     if n_neg == 0:
         return 0.0
-    sorted_neg = np.sort(scores_neg)
     if use_conformal_plus_one:
-        rank = min(n_neg, int(math.ceil((1.0 - target_fpr) * (n_neg + 1))))
-        q = float(sorted_neg[max(0, rank - 1)])
+        # Exact S20b calibrate_final: clipped finite-sample +1 order statistic
+        sorted_asc = np.sort(scores_neg_no_bias)
+        req_rank = int(math.ceil((1 - Fraction(str(target_fpr))) * (n_neg + 1)))
+        rank = min(n_neg, max(1, req_rank))
+        threshold = float(sorted_asc[rank - 1])
+        limit = -threshold
     else:
-        q = float(np.quantile(sorted_neg, 1.0 - target_fpr))
-    # Shift so that scores_neg + shift <= 0 at the target quantile, shrunk toward 0
-    shift = -q
+        # Exact S16b shadow calibrate: empirical allowed-FP cutoff on completed negatives
+        sorted_desc = np.sort(scores_neg_no_bias)[::-1]
+        allowed = min(n_neg - 1, max(0, int(target_fpr * n_neg)))
+        limit = -float(sorted_desc[allowed])
     shrink = n_neg / (n_neg + float(anchor_neg))
-    return float(shrink * shift)
+    return float(min(scaled_b * shrink, limit))
 
 
 def _eval_ba_fpr(scores: np.ndarray, y: np.ndarray) -> Tuple[float, float]:
@@ -237,14 +250,16 @@ class HierarchicalSkillGate:
         # Unsupervised prototype router & skill slots
         self._hist_u: deque = deque(maxlen=3)
         self.slots: List[_SkillSlot] = []
-        self.events: List[ConsolidationEvent] = []
+        self.events: deque = deque(maxlen=256)
 
-    def _to_numpy(self, x: Any) -> np.ndarray:
+    def _to_numpy(self, x: Any, copy: bool = False) -> np.ndarray:
         if hasattr(x, "detach"):
             x = x.detach().cpu().numpy()
-        arr = np.asarray(x, dtype=np.float64).reshape(-1)
+        arr = np.array(x, dtype=np.float64, copy=copy).reshape(-1)
         if arr.shape[0] != self.dim:
             raise ValueError(f"Expected feature dim {self.dim}, got {arr.shape[0]}")
+        if not np.all(np.isfinite(arr)):
+            raise ValueError("Feature vector contains non-finite values")
         return arr
 
     def _standardize_unit(self, x: np.ndarray) -> np.ndarray:
@@ -253,20 +268,20 @@ class HierarchicalSkillGate:
         return z / norm if norm > 1e-12 else z
 
     def _route(self, x_std_unit: np.ndarray) -> Tuple[int, float, bool]:
+        # Exact S17 recursive EMA: ema = h[0]; for h_i in h[1:]: ema = (1-beta)*ema + beta*h_i
         if self._hist_u:
-            weights = np.array(
-                [self.cfg.ema_beta ** i for i in range(len(self._hist_u) - 1, -1, -1)],
-                dtype=np.float64,
-            )
-            weights /= weights.sum()
-            hist_vec = np.tensordot(weights, np.stack(list(self._hist_u), axis=0), axes=(0, 0))
-            u = self.cfg.ctx_hist_weight * hist_vec + (1.0 - self.cfg.ctx_hist_weight) * x_std_unit
+            hist_list = list(self._hist_u)
+            ema = hist_list[0]
+            beta = self.cfg.ema_beta
+            for prev in hist_list[1:]:
+                ema = (1.0 - beta) * ema + beta * prev
+            u = self.cfg.ctx_hist_weight * ema + (1.0 - self.cfg.ctx_hist_weight) * x_std_unit
         else:
             u = x_std_unit.copy()
         unorm = float(np.linalg.norm(u))
         if unorm > 1e-12:
             u = u / unorm
-        self._hist_u.append(x_std_unit)
+        self._hist_u.append(x_std_unit.copy())
 
         if not self.slots:
             slot = _SkillSlot(slot_id=0, centroid=u.copy(), indices=deque(maxlen=self.cfg.slot_cap))
@@ -296,10 +311,10 @@ class HierarchicalSkillGate:
         slot_id, cos_sim, spawned = self._route(x_unit)
         slot = self.slots[slot_id]
         if slot.is_active:
-            score = float(z0 + slot.specialist_b + float(slot.specialist_w @ x_np))
+            score = float((z0 + float(slot.specialist_w @ x_np)) + slot.specialist_b)
             used_spec = True
         else:
-            score = float(z0 + self.global_b + float(self.global_w @ x_np))
+            score = float((z0 + float(self.global_w @ x_np)) + self.global_b)
             used_spec = False
         route_us = (time.perf_counter_ns() - t0) / 1e3
         return DecisionResult(
@@ -369,11 +384,11 @@ class HierarchicalSkillGate:
         for gamma in self.cfg.gammas:
             if gamma <= 0.0:
                 continue
-            raw_tr_neg = off_tr[tr_neg_mask] + gamma * (b_tr + x_tr[tr_neg_mask] @ w_tr)
-            b_cal = _calibrate_bias_bounded_conformal(
-                raw_tr_neg, gamma * b_tr, self.cfg.target_fpr, self.cfg.anchor_neg, use_conformal_plus_one=False
+            raw_tr_neg_nobias = off_tr[tr_neg_mask] + gamma * (x_tr[tr_neg_mask] @ w_tr)
+            b_shadow = _calibrate_bias_bounded_conformal(
+                raw_tr_neg_nobias, gamma * b_tr, self.cfg.target_fpr, self.cfg.anchor_neg, use_conformal_plus_one=False
             )
-            va_scores = off_va + gamma * (b_tr + x_va @ w_tr) + b_cal
+            va_scores = (off_va + gamma * (x_va @ w_tr)) + b_shadow
             va_ba, va_fpr = _eval_ba_fpr(va_scores, y_va)
             va_obj = va_ba - self.cfg.fpr_penalty * max(0.0, va_fpr - self.cfg.guard_fpr)
             if va_obj >= base_obj + self.cfg.margin:
@@ -395,15 +410,15 @@ class HierarchicalSkillGate:
             reason = "fpr_guard_blocked" if rejected_by_fpr else "below_margin"
             return False, 0.0, None, None, stats, reason
 
-        # Full-buffer refit & bounded split-conformal +1 calibration
+        # Full-buffer refit & exact S20b bounded order-statistic calibration
         fit_full = _fit_proximal_residual(xs, anchor_offsets, ys, self.cfg.lam_w, self.cfg.lam_b)
         if fit_full is None:
             return False, 0.0, None, None, stats, "refit_failed"
         b_full, w_full = fit_full
         neg_mask = ys < 0.5
-        raw_full_neg = anchor_offsets[neg_mask] + best_gamma * (b_full + xs[neg_mask] @ w_full)
-        b_cal_full = _calibrate_bias_bounded_conformal(
-            raw_full_neg,
+        raw_full_neg_nobias = anchor_offsets[neg_mask] + best_gamma * (xs[neg_mask] @ w_full)
+        b_final = _calibrate_bias_bounded_conformal(
+            raw_full_neg_nobias,
             best_gamma * b_full,
             self.cfg.target_fpr,
             self.cfg.anchor_neg,
@@ -412,7 +427,7 @@ class HierarchicalSkillGate:
         return (
             True,
             best_gamma,
-            float(best_gamma * b_full + b_cal_full),
+            float(b_final),
             (best_gamma * w_full).astype(np.float64),
             stats,
             "promoted",
@@ -426,9 +441,17 @@ class HierarchicalSkillGate:
         slot_id: int,
         scene_tag: Optional[str] = None,
     ) -> List[ConsolidationEvent]:
-        """Record strictly post-decision feedback and trigger causal consolidation on milestones."""
-        x_np = self._to_numpy(x)
-        rec_id = self._append_shared(x_np, z0, int(y))
+        """Record strictly post-decision feedback atomically and consolidate on milestones."""
+        # Validate ALL inputs BEFORE mutating any internal state
+        if isinstance(slot_id, bool) or not isinstance(slot_id, int) or slot_id < 0 or slot_id >= len(self.slots):
+            raise IndexError(f"Invalid slot_id {slot_id}; valid range is [0, {len(self.slots) - 1}]")
+        if not math.isfinite(float(z0)):
+            raise ValueError(f"Non-finite z0: {z0}")
+        if isinstance(y, bool) or int(y) not in (0, 1):
+            raise ValueError(f"Expected binary label y in {{0, 1}}, got {y}")
+        x_np = self._to_numpy(x, copy=True)
+
+        rec_id = self._append_shared(x_np, float(z0), int(y))
         self.global_seen += 1
         slot = self.slots[slot_id]
         slot.indices.append(rec_id)
@@ -533,6 +556,7 @@ class HierarchicalSkillGate:
                     "slot_id": s.slot_id,
                     "seen": s.seen,
                     "buffer_refs": len(s.indices),
+                    "active_buffer_refs": sum(1 for idx in s.indices if idx >= self._store_base_id),
                     "active_specialist": s.is_active,
                     "last_gamma": s.last_gamma,
                     "promotions": s.promotions,
@@ -557,6 +581,6 @@ class HierarchicalSkillGate:
                     "elapsed_ms": round(e.elapsed_ms, 2),
                     "reason": e.reason,
                 }
-                for e in self.events[-12:]
+                for e in list(self.events)[-12:]
             ],
         }

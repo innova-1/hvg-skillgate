@@ -96,7 +96,9 @@ class LiveDuplexEngine:
                 milestone_step=25,
             )
         self.gate = HierarchicalSkillGate(dim=self.hidden_dim, config=cfg)
+        self.session_id = int(time.time() * 1000)
         self.pending_turns: Dict[str, Dict[str, Any]] = {}
+        self.applied_turns: set = set()
         self.turn_counter = 0
         self.interaction_log: List[Dict[str, Any]] = []
         return self.status()
@@ -202,7 +204,7 @@ class LiveDuplexEngine:
 
             dec = self.gate.predict(last_h, z0_scaled)
             self.turn_counter += 1
-            turn_id = f"live-{self.turn_counter}"
+            turn_id = f"live-{self.session_id}-{self.turn_counter}"
             self.pending_turns[turn_id] = {
                 "x": last_h,
                 "z0": z0_scaled,
@@ -246,12 +248,21 @@ class LiveDuplexEngine:
 
     def observe_feedback(self, turn_id: str, y_true: int) -> Dict[str, Any]:
         with self.lock:
+            if turn_id in self.applied_turns:
+                return {
+                    "turn_id": turn_id,
+                    "already_applied": True,
+                    "events": [],
+                    "gate_state": self.gate.export_state(),
+                }
             rec = self.pending_turns.get(turn_id)
             if rec is None:
-                return {"error": f"Unknown turn_id {turn_id}"}
+                return {"error": f"Unknown or expired turn_id {turn_id}"}
             events = self.gate.observe_feedback(
                 rec["x"], rec["z0"], int(y_true), rec["slot_id"], scene_tag=rec["scene_hint"]
             )
+            self.applied_turns.add(turn_id)
+            self.pending_turns.pop(turn_id, None)
             for item in self.interaction_log:
                 if item["turn_id"] == turn_id:
                     item["feedback"] = int(y_true)

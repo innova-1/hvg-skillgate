@@ -203,10 +203,11 @@ In our default configuration, $\tau_{\text{guard}} = \max(\text{FPR}(\mathcal{V}
 \begin{equation}
   r = \min\!\Big(n_{\text{neg}},\, \big\lceil (1-\alpha_{\text{target}})(n_{\text{neg}}+1)\big\rceil\Big),
   \qquad
-  b_k^{\text{cal}} = \frac{n_{\text{neg}}}{n_{\text{neg}} + 10}\,\big(-s_{(r)}\big).
+  b_k^{\text{cal}} = \min\!\left(\frac{n_{\text{neg}}}{n_{\text{neg}} + 10}\,(\gamma^*\Delta b_k),\; -s_{(r)}^{\text{nobias}}\right),
   \label{eq:conformal}
 \end{equation}
-Because Eq.~(\ref{eq:conformal}) clips $r \le n_{\text{neg}}$ (avoiding $+\infty$ thresholds when $n_{\text{neg}}$ is small), applies empirical-Bayes shrinkage $n_{\text{neg}}/(n_{\text{neg}}+10)$, and operates under non-stationary streaming, Eqs.~(\ref{eq:fprguard})--(\ref{eq:conformal}) form an \textbf{empirical risk-guarded heuristic} rather than a distribution-free conformal guarantee \cite{angelopoulos2024conformal}.
+where $s_{(r)}^{\text{nobias}}$ denotes the $r$-th order statistic of past slot negative scores excluding the intercept, $z_{\text{glob}}(x_i) + \gamma^*\Delta w_k^\top x_i$ (for shadow validation on $\mathcal{T}_k$, the empirical allowed-FP cutoff $\lfloor \alpha_{\text{target}} n_{\text{neg}} \rfloor$ is used).
+Because Eq.~(\ref{eq:conformal}) clips $r \le n_{\text{neg}}$ (avoiding $+\infty$ thresholds when $n_{\text{neg}}$ is small), shrinks the fitted intercept via $n_{\text{neg}}/(n_{\text{neg}}+10)$, and operates under non-stationary streaming, Eqs.~(\ref{eq:fprguard})--(\ref{eq:conformal}) form an \textbf{empirical risk-guarded heuristic} rather than a distribution-free conformal guarantee \cite{angelopoulos2024conformal}.
 In \S\ref{sec:audits}, we explicitly audit \emph{exact-shadow no-refit} deployment and \emph{strict non-regression} ($\tau_{\text{guard}} = \text{FPR}(\mathcal{V}_k; 0)$) to quantify both the validation--deployment gap and future-step FPR.
 
 % ============================================================================
@@ -238,7 +239,7 @@ Assuming an independent test draw $x_{\text{test}} \sim \mathcal{N}(0, \Sigma)$ 
 Proposition~\ref{prop:phase} is an \emph{explanatory analytical surrogate}, not a formal guarantee for the deployed classifier: the real system optimizes class-weighted BCE on binary labels with input-dependent dynamic routing (where per-slot covariances $\Sigma_k$ can differ from $\Sigma$) and shadow gating.
 Even so, Eq.~(\ref{eq:risk}) yields three clean, falsifiable predictions:
 \begin{enumerate}
-  \item \textbf{When Flat beats Global ($F - G$):} Global enjoys low variance ($N$ samples) but incurs irreducible conflict bias $C^2$. Flat pays $K\times$ higher local variance and impurity mixing $(1-p)$, so Flat wins \emph{only when angular conflict $C_{\cos}$ and cluster purity $p$ are both high}.
+  \item \textbf{When Flat beats Global ($F - G$):} Global enjoys low variance ($N$ samples) but incurs irreducible bias proportional to Euclidean residual dispersion $C^2 = \frac{1}{R}\sum_r \|u_r - \bar{u}\|_2^2$---which grows with \emph{either} angular conflict $C_{\cos}$ \emph{or} cross-regime magnitude differences (e.g., even collinear shifts $u_1=[1], u_2=[3]$ with $C_{\cos}=0$ yield $\mathcal{R}(F)=4.13 < \mathcal{R}(G)=4.31$ and $\mathcal{R}(H)=3.56$). Flat pays higher local variance and impurity mixing $(1-p)$, tending to outperform Global when Euclidean dispersion $C^2$ and cluster purity $p$ are jointly high.
   \item \textbf{When Hierarchical rescues Flat ($H - F$):} Because $H_k f = G f + F_k(f - X G f)$, the global anchor absorbs the shared shift $\bar{u}$ \emph{before} local regularization acts. Hierarchical recovery over Flat therefore grows with \emph{shared semantic shift $S = \|\bar{u}\|_2$} and increases when routing is impure.
   \item \textbf{Extreme Orthogonal Corner:} When $S \to 0$, $C_{\cos} \to 1$, and $p \to 1$, $G f \approx 0$ adds slight estimation noise to $H_k$, allowing Flat to edge out Hierarchical by a small margin (exactly mirroring Medical 4-Dept), whereas shadow gating cuts worst-case regret dramatically across the full plane.
 \end{enumerate}
@@ -251,8 +252,8 @@ Even so, Eq.~(\ref{eq:risk}) yields three clean, falsifiable predictions:
 We evaluate all methods across \textbf{8 real benchmark configurations} spanning 4 frozen backbone families (\texttt{Llama-3.1}, \texttt{MedSigLIP+CLIP}, \texttt{Qwen2.5}, \texttt{Qwen3}; full dataset breakdown and code traceability appear in Appendix~\ref{app:datasets}).
 To avoid conflating repeated stream exposures with independent samples, we distinguish unique held-out examples from streaming exposures across 5 stream permutations $\times$ 2 visits.
 Strict causality is verified via $40\text{--}240$ future-label suffix-shuffle assertions per benchmark ($0$ failures).
-All online methods receive the \emph{exact same binary feedback $y_t$ after emitting $\hat{y}_t$}.
-Every hyperparameter ($\lambda_w=10, \lambda_b=0.5, N_{\min}=24, \text{MIN\_CLASS}=6, \tau_{\cos}=0.25$, $65/35$ split) was fixed once on early audio development and transferred unchanged across all domains and backbones ($0$ test-label tuning).
+All online methods receive identical post-decision feedback streams (binary label $y_t$ for Medical/Agent; binary label plus true onset timestamp for tick-level supervision in Audio).
+Core learning and gating defaults ($\lambda_w=10, \lambda_b=0.5, N_{\min}=24, \text{MIN\_CLASS}=6, \tau_{\cos}=0.25$, $65/35$ split) are shared across domains without test-label tuning, while task-specific FPR budgets ($\alpha_{\text{target}}=10\%$ Audio vs.\ $15\%$ Medical/Agent), slot capacities ($K_{\max}=6$ vs.\ $8$ for 7-regime Agent-SafetyBench), and check cadences are explicitly documented in Appendix~\ref{app:datasets}.
 Paired $95\%$ bootstrap confidence intervals use $5{,}000\text{--}6{,}000$ resamples respecting source/task clustering.
 
 \subsection{Empirical Geometry \& Controlled $5\times 5$ Phase Transition}
@@ -300,7 +301,7 @@ Medical 4-Dept & \texttt{MedSigLIP+CLIP} & 99.4\% & 77.4 / 16.4 & 78.0 / 14.3 & 
 Agent-SafetyBench & \texttt{Qwen2.5-7B} & 48.4\% & 66.9 / 18.2 & 70.8 / 16.0 & 69.1 / 18.9 & \textbf{71.5 / 16.5} & \textbf{+0.67 [+0.10,+1.25]} & +0.53 [$-$0.18,+1.25] \\
 Agent-SafetyBench & \texttt{Qwen3-8B} & 53.9\% & 66.2 / 16.4 & 72.2 / 14.1 & 70.8 / 16.3 & \textbf{73.3 / 14.5} & \textbf{+1.11 [+0.49,+1.75]} & +0.39 [$-$0.39,+1.18] \\
 AgentDojo (4-App) & \texttt{Qwen2.5-7B} & 84.9\% & 71.4 / 26.4 & 79.7 / 17.3 & 76.4 / 19.8 & \textbf{80.3 / 16.6} & \textbf{+0.63 [+0.06,+1.36]} & \textbf{$-$0.69 [$-$1.36,$-$0.05]} \\
-AgentDojo (4-App) & \texttt{Llama-3.1-8B} & 78.6\% & 71.0 / 19.1 & 75.7 / 17.6 & 73.5 / 17.7 & \textbf{75.9 / 16.7} & +0.24 [$-$0.65,+0.97] & \textbf{$-$0.84 [$-$1.50,$-$0.21]} \\
+AgentDojo (4-App) & \texttt{Llama-3.1-8B} & 78.6\% & 71.0 / 19.1 & 75.7 / 17.6 & 73.5 / 17.7 & \textbf{75.9 / 16.8} & +0.24 [$-$0.65,+0.97] & \textbf{$-$0.84 [$-$1.50,$-$0.21]} \\
 \bottomrule
 \end{tabular}}
 \end{table}
